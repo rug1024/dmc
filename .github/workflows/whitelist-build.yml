@@ -1,0 +1,78 @@
+name: DMC Repeater mit Whitelist bauen
+
+# Baut die aktuelle DutchMeshCore-Repeater-Firmware (Dutch-MeshCore/MeshCore, dmc-dev)
+# mit der Kanal-Whitelist aus whitelist/apply_whitelist.py dieses Repos.
+# Start: Actions -> "DMC Repeater mit Whitelist bauen" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Branch oder Commit von Dutch-MeshCore/MeshCore"
+        default: "dmc-dev"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DMC-Quellcode holen
+        uses: actions/checkout@v6
+        with:
+          repository: Dutch-MeshCore/MeshCore
+          ref: ${{ inputs.upstream_ref }}
+
+      - name: Whitelist-Skript holen
+        uses: actions/checkout@v6
+        with:
+          path: wl-src
+          sparse-checkout: whitelist
+
+      - name: Build-Umgebung
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Whitelist einbauen
+        run: python3 wl-src/whitelist/apply_whitelist.py
+
+      - name: Filter-Unit-Tests
+        run: pio test -e native -f "test_filter*"
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater]
+    steps:
+      - name: DMC-Quellcode holen
+        uses: actions/checkout@v6
+        with:
+          repository: Dutch-MeshCore/MeshCore
+          ref: ${{ inputs.upstream_ref }}
+
+      - name: Whitelist-Skript holen
+        uses: actions/checkout@v6
+        with:
+          path: wl-src
+          sparse-checkout: whitelist
+
+      - name: Build-Umgebung
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Whitelist einbauen
+        run: python3 wl-src/whitelist/apply_whitelist.py
+
+      - name: Firmware bauen
+        env:
+          FIRMWARE_VERSION: v1.19.0.1-wl
+        run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
+
+      - name: Firmware hochladen
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}-whitelist
+          path: out
