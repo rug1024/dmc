@@ -172,11 +172,12 @@ TEST_F(WhitelistTest, ListPagesByEight) {
 }
 
 TEST_F(WhitelistTest, SurvivesReload) {
-  command(filter, fs, "filter whitelist add #listed", reply);
-  command(filter, fs, "filter whitelist on", reply);
+  FsMock disk(true);   // keeps what save() writes
+  command(filter, disk, "filter whitelist add #listed", reply);
+  command(filter, disk, "filter whitelist on", reply);
   Filter again{acl, clock};
-  ASSERT_TRUE(again.load(&fs));
-  command(again, fs, "filter whitelist", reply);
+  ASSERT_TRUE(again.load(&disk));
+  command(again, disk, "filter whitelist", reply);
   EXPECT_STREQ("> Filter: whitelist on, 1 channels, 0 dropped", reply);
 }
 
