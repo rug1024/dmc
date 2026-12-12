@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater]
+        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater, SenseCap_Solar_repeater]
     steps:
       - name: DMC-Quellcode holen
         uses: actions/checkout@v6
