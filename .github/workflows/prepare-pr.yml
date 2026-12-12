@@ -1,0 +1,78 @@
+name: PR-Branch Whitelist vorbereiten
+
+# Baut auf dmc-dev von Dutch-MeshCore/MeshCore einen Branch mit der Whitelist
+# als normalem Code (nicht als Patch-Skript), mit Tests und Doku, und schiebt
+# ihn als feature/channel-whitelist in diesen Fork. Oeffnet keinen PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Branch von Dutch-MeshCore/MeshCore"
+        default: "dmc-dev"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DMC-Quellcode holen
+        uses: actions/checkout@v6
+        with:
+          repository: Dutch-MeshCore/MeshCore
+          ref: ${{ inputs.upstream_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Whitelist-Dateien holen
+        uses: actions/checkout@v6
+        with:
+          path: wl-src
+          sparse-checkout: whitelist
+
+      - name: Build-Umgebung
+        uses: ./.github/actions/setup-build-environment
+
+      - name: Code, Tests und Doku einbauen
+        run: |
+          python3 wl-src/whitelist/apply_whitelist.py
+          sed -i -e '/^\s*\/\/ dmc-wl$/d' -e 's#// dmc-wl: #// #' \
+            examples/simple_repeater/Filter.h examples/simple_repeater/Filter.cpp
+          ! grep -n 'dmc-wl' examples/simple_repeater/Filter.h examples/simple_repeater/Filter.cpp
+          mkdir -p test/test_filter_whitelist
+          cp wl-src/whitelist/test_filter_whitelist.cpp test/test_filter_whitelist/
+          python3 - <<'EOF'
+          from pathlib import Path
+          p = Path("docs/cli_commands.md")
+          t = p.read_text(encoding="utf-8")
+          anchor = "### Minimum path hash size"
+          assert t.count(anchor) == 1, "Doku-Anker nicht gefunden"
+          add = Path("wl-src/whitelist/docs_whitelist.md").read_text(encoding="utf-8")
+          p.write_text(t.replace(anchor, add + anchor), encoding="utf-8")
+          EOF
+          rm -rf wl-src
+          git status --short
+
+      - name: Filter-Tests
+        run: pio test -e native -f "test_filter*"
+
+      - name: Repeater bauen (XIAO)
+        env:
+          FIRMWARE_VERSION: v1.19.0.1-wl-pr
+        run: /usr/bin/env bash build.sh build-firmware Xiao_nrf52_repeater
+
+      - name: Branch in den Fork schieben
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git checkout -b feature/channel-whitelist
+          git add examples/simple_repeater/Filter.h examples/simple_repeater/Filter.cpp \
+                  test/test_filter_whitelist docs/cli_commands.md
+          git commit -m "Add a channel whitelist to the repeater filter"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" feature/channel-whitelist
+          git show --stat HEAD
