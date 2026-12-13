@@ -35,7 +35,10 @@ jobs:
         uses: ./.github/actions/setup-build-environment
 
       - name: Whitelist einbauen
-        run: python3 wl-src/whitelist/apply_whitelist.py
+        run: |
+          python3 wl-src/whitelist/apply_whitelist.py
+          mkdir -p test/test_filter_whitelist
+          cp wl-src/whitelist/test_filter_whitelist.cpp test/test_filter_whitelist/
 
       - name: Filter-Unit-Tests
         run: pio test -e native -f "test_filter*"
