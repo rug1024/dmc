@@ -79,6 +79,10 @@ struct FilterPrefs {
   uint8_t watch_keylen[FILTER_WATCH_COUNT] = {};
   AllowRule allow_rules[FILTER_ALLOW_COUNT] = {};   // senders the sender/text rules let through
   int8_t snr_min = FILTER_SNR_OFF;                  // quarter dB; flood packets heard below are not relayed
+  // channel whitelist, appended so older /filter_prefs files load it as empty/off
+  FilterChannel wl_channels[FILTER_CHANNEL_COUNT];
+  uint8_t wl_hash_only[FILTER_CHANNEL_COUNT] = {};
+  uint8_t wl_enabled = false;
 };
 
 class Filter {
@@ -92,6 +96,7 @@ class Filter {
   mesh::Radio *_radio;   // optional: airtime estimate for the saved-airtime stat
   Counters _cnt;
   uint32_t _rng_state;
+  uint32_t _wl_drops = 0;   // channel messages dropped by the whitelist
 
   // Every drop funnels through here so dry-run and the airtime estimate apply
   // to every reason alike. Returns the forwarding verdict.
@@ -140,7 +145,7 @@ public:
     memset(_text_last, 0, sizeof(_text_last));
     initLimiters();
   }
-  void resetStats(void) { _cnt.reset(); }
+  void resetStats(void) { _cnt.reset(); _wl_drops = 0; }
   bool allowPacketForward(const mesh::Packet *packet);
   bool hasPriority(const mesh::Packet *packet);
   static bool srcHash(const mesh::Packet *packet, uint8_t *out);
@@ -149,6 +154,12 @@ public:
   void formatResponse(char *reply, ResponseType rtype);
   bool addChannel(const char *name, bool hash_only = false);
   bool removeChannel(const char *name);
+  bool addWhitelist(const char *name, bool hash_only = false);
+  bool removeWhitelist(const char *name);
+  int whitelistCount(void) const;
+  void listWhitelist(char *out_buf, size_t out_size, int page);
+  const char* whitelistState(void) const;
+  static bool parseHashByte(const char *text, uint8_t *out);
   static bool getChannelHash(const char *name, mesh::GroupChannel *gc);
   static bool validChannelName(const char *name);
   void listChannelNames(char *out_buf, size_t out_size, bool with_counts = false);

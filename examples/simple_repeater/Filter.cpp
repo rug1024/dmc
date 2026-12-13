@@ -1,12 +1,14 @@
 #include "Filter.h"
 
 #include <limits.h>
+#include <ctype.h>    // isxdigit
+#include <stdlib.h>   // atoi, strtoul
 
 // These are copied into the reply buffer verbatim. The help line is already
 // close to the limit, so guard it at compile time rather than let a future
 // subcommand overflow it silently.
 static const char FILTER_HELP[] =
-    "> filter [help|on|off|reset|dryrun|types|count|stats|hops|rate|channel|hash|malformed|advert|path|sender|text|watch|allow|age|snr]";
+    "> filter [help|on|off|reset|dryrun|types|count|stats|hops|rate|channel|hash|malformed|advert|path|sender|text|watch|allow|age|snr|whitelist]";
 static const char FILTER_STATS_HELP[] =
     "> filter stats [ hops | rate | channel | hash | malformed | top | advert | path | air | sender | text | allow | age | snr ]";
 static const char FILTER_PATH_HELP[] =
@@ -135,6 +137,22 @@ bool Filter::allowPacketForward(const mesh::Packet* packet) {
       if (!_prefs.channel_hash_only[i] && !channelKeyMatch(packet, ch.channel.secret)) continue;
       FilterStat::recordChannel(_cnt, i);
       return drop(packet);
+    }
+
+    // with the whitelist on and not empty, only listed channels pass
+    if (_prefs.wl_enabled && whitelistCount() > 0) {
+      bool listed = false;
+      for (int i=0; i<FILTER_CHANNEL_COUNT && !listed; i++) {
+        FilterChannel &wl = _prefs.wl_channels[i];
+        if (wl.name[0] == '\0') continue;
+        if (channel_hash != wl.channel.hash[0]) continue;
+        if (!_prefs.wl_hash_only[i] && !channelKeyMatch(packet, wl.channel.secret)) continue;
+        listed = true;
+      }
+      if (!listed) {
+        _wl_drops++;
+        return drop(packet);
+      }
     }
 
     // Content checks need the plaintext: the malformed scan (Public only), and
@@ -321,6 +339,10 @@ void Filter::handleCommand(FILESYSTEM* fs, char* command, char* reply) {
       strcpy(reply, FILTER_RULE_HELP);
     } else if (strcmp(parts[1], "watch") == 0) {
       strcpy(reply, FILTER_WATCH_HELP);
+    } else if (strcmp(parts[1], "whitelist") == 0) {
+      snprintf(reply, FILTER_REPLY_SIZE, "> Filter: whitelist %s, %d channels, %lu dropped%s",
+               _prefs.wl_enabled ? "on" : "off", whitelistCount(), (unsigned long)_wl_drops,
+               whitelistState());
     } else if (strcmp(parts[1], "allow") == 0) {
       strcpy(reply, FILTER_ALLOW_HELP);
     } else if (strcmp(parts[1], "snr") == 0) {
@@ -455,6 +477,42 @@ void Filter::handleCommand(FILESYSTEM* fs, char* command, char* reply) {
       } else {
         strcpy(reply, "> Filter: syntax error 'filter channel [list | add [hash] | remove] <#name | Public>'");
       }
+    // whitelist
+    } else if (strcmp(parts[1], "whitelist") == 0) {
+      if (strcmp(parts[2], "on") == 0 || strcmp(parts[2], "off") == 0) {
+        _prefs.wl_enabled = strcmp(parts[2], "on") == 0;
+        snprintf(reply, FILTER_REPLY_SIZE, "> Filter: whitelist %s%s", _prefs.wl_enabled ? "on" : "off",
+                 whitelistState());
+        save(fs);
+      } else if (strcmp(parts[2], "list") == 0) {
+        int page = (n >= 4) ? atoi(parts[3]) : 1;
+        listWhitelist(reply, FILTER_REPLY_SIZE, page < 1 ? 1 : page);
+      } else if (n >= 4 && strcmp(parts[2], "add") == 0) {
+        // `add hash <name>` matches on the hash byte alone; a byte `0xNN` always does
+        bool hash_kw = n >= 5 && strcmp(parts[3], "hash") == 0;
+        const char *name = hash_kw ? parts[4] : parts[3];
+        uint8_t byte;
+        bool is_byte = parseHashByte(name, &byte);
+        if (!is_byte && !validChannelName(name)) {
+          strcpy(reply, "> Filter: error channel is #name, Public or 0xNN");
+        } else if (addWhitelist(name, hash_kw || is_byte)) {
+          snprintf(reply, FILTER_REPLY_SIZE, "> Filter: whitelist %s added%s", name,
+                   (hash_kw || is_byte) ? " (hash only)" : "");
+          save(fs);
+        } else {
+          strcpy(reply, "Failed");
+        }
+      } else if (n >= 4 && strcmp(parts[2], "remove") == 0) {
+        if (removeWhitelist(parts[3])) {
+          snprintf(reply, FILTER_REPLY_SIZE, "> Filter: whitelist %s removed", parts[3]);
+          save(fs);
+        } else {
+          strcpy(reply, "Failed");
+        }
+      } else {
+        strcpy(reply, "> filter whitelist [on | off | list [page] | add [hash] <#name | Public | 0xNN> | remove <name>]");
+      }
+
 
     // hash
     } else if (strcmp(parts[1], "hash") == 0) {
@@ -1054,6 +1112,15 @@ bool Filter::load(FILESYSTEM* fs) {
   if (!FilterStat::fieldLoaded(got, offsetof(FilterPrefs, snr_min), sizeof(_prefs.snr_min))) {
     _prefs.snr_min = FILTER_SNR_OFF;
   }
+  if (!FilterStat::fieldLoaded(got, offsetof(FilterPrefs, wl_channels), sizeof(_prefs.wl_channels))) {
+    for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) _prefs.wl_channels[i] = FilterChannel();
+  }
+  if (!FilterStat::fieldLoaded(got, offsetof(FilterPrefs, wl_hash_only), sizeof(_prefs.wl_hash_only))) {
+    memset(_prefs.wl_hash_only, 0, sizeof(_prefs.wl_hash_only));
+  }
+  if (!FilterStat::fieldLoaded(got, offsetof(FilterPrefs, wl_enabled), sizeof(_prefs.wl_enabled))) {
+    _prefs.wl_enabled = false;
+  }
 
   _prefs.filter_enabled = constrain(_prefs.filter_enabled, 0, 1);
 
@@ -1107,6 +1174,23 @@ bool Filter::load(FILESYSTEM* fs) {
     r.name[FILTER_SENDER_LEN - 1] = '\0';
     r.any = constrain(r.any, 0, 1);
   }
+  // sanitise, and derive every key from the stored name
+  _prefs.wl_enabled = constrain(_prefs.wl_enabled, 0, 1);
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    FilterChannel& wl = _prefs.wl_channels[i];
+    wl.name[sizeof(wl.name) - 1] = '\0';
+    uint8_t byte;
+    bool is_byte = parseHashByte(wl.name, &byte);
+    if (wl.name[0] != '\0' && !is_byte && !validChannelName(wl.name)) wl = FilterChannel();
+    _prefs.wl_hash_only[i] = constrain(_prefs.wl_hash_only[i], 0, 1);
+    if (is_byte) {
+      memset(&wl.channel, 0, sizeof(wl.channel));
+      wl.channel.hash[0] = byte;
+      _prefs.wl_hash_only[i] = 1;
+    } else if (wl.name[0] != '\0') {
+      getChannelHash(wl.name, &wl.channel);
+    }
+  }
   if (_prefs.snr_min != FILTER_SNR_OFF) _prefs.snr_min = constrain(_prefs.snr_min, FILTER_SNR_MIN, FILTER_SNR_MAX);
 
   file.close();
@@ -1130,4 +1214,134 @@ bool Filter::save(FILESYSTEM* fs) const {
   file.write(reinterpret_cast<const uint8_t*>(&_prefs), sizeof(_prefs));
   file.close();
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// channel whitelist
+// ---------------------------------------------------------------------------
+
+int Filter::whitelistCount(void) const {
+  int count = 0;
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    if (_prefs.wl_channels[i].name[0] != '\0') count++;
+  }
+  return count;
+}
+
+// "0xNN" (two hex digits): a channel given by its hash byte, e.g. a private
+// channel whose key the repeater does not know.
+bool Filter::parseHashByte(const char* text, uint8_t* out) {
+  if (text == nullptr || text[0] != '0' || (text[1] != 'x' && text[1] != 'X')) return false;
+  if (!isxdigit((unsigned char)text[2]) || !isxdigit((unsigned char)text[3]) || text[4] != '\0') return false;
+  if (out != nullptr) *out = (uint8_t)strtoul(text + 2, nullptr, 16);
+  return true;
+}
+
+// Why an enabled whitelist does not act, or "" when it does.
+const char* Filter::whitelistState(void) const {
+  if (!_prefs.wl_enabled) return "";
+  if (!_prefs.filter_enabled) return " (inactive: filter off)";
+  if (whitelistCount() == 0) return " (inactive: empty)";
+  if (_prefs.dryrun) return " (dry-run)";
+  return "";
+}
+
+// Adding a channel that is already listed switches its match mode. A hash
+// byte is stored as "0xnn" and always matches on the byte alone.
+bool Filter::addWhitelist(const char* name, bool hash_only) {
+  uint8_t byte = 0;
+  char byte_name[5];
+  bool is_byte = parseHashByte(name, &byte);
+  if (is_byte) {
+    snprintf(byte_name, sizeof(byte_name), "0x%02x", byte);
+    name = byte_name;
+    hash_only = true;
+  } else if (!validChannelName(name) || strlen(name) >= sizeof(FilterChannel::name)) {
+    return false;
+  }
+
+  int free_slot = -1;
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    FilterChannel &wl = _prefs.wl_channels[i];
+    if (wl.name[0] == '\0') {
+      if (free_slot < 0) free_slot = i;
+    } else if (strncmp(wl.name, name, sizeof(wl.name) - 1) == 0) {
+      _prefs.wl_hash_only[i] = hash_only;
+      return true;
+    }
+  }
+  if (free_slot < 0) return false;
+
+  FilterChannel &wl = _prefs.wl_channels[free_slot];
+  memset(wl.name, 0, sizeof(wl.name));
+  strncpy(wl.name, name, sizeof(wl.name) - 1);
+  if (is_byte) {
+    memset(&wl.channel, 0, sizeof(wl.channel));
+    wl.channel.hash[0] = byte;
+  } else {
+    getChannelHash(name, &wl.channel);
+  }
+  _prefs.wl_hash_only[free_slot] = hash_only;
+  return true;
+}
+
+bool Filter::removeWhitelist(const char* name) {
+  if (name == nullptr || name[0] == '\0') return false;
+  uint8_t byte;
+  char byte_name[5];
+  if (parseHashByte(name, &byte)) {
+    snprintf(byte_name, sizeof(byte_name), "0x%02x", byte);
+    name = byte_name;
+  }
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    FilterChannel &wl = _prefs.wl_channels[i];
+    if (strcmp(wl.name, name) == 0) {
+      wl = FilterChannel();
+      _prefs.wl_hash_only[i] = 0;
+      return true;
+    }
+  }
+  return false;
+}
+
+void Filter::listWhitelist(char *out_buf, size_t out_size, int page) {
+  if (out_buf == nullptr || out_size == 0) return;
+  FilterStat::Buf b(out_buf, out_size);
+
+  if (whitelistCount() == 0) {
+    b.add("None");
+    return;
+  }
+
+  // Pages are cut by length, not by count: up to 16 names of up to 31
+  // characters never fit one reply. "nn/nn " ahead of the entries.
+  const size_t budget = out_size - 1 - 6;
+  int page_of[FILTER_CHANNEL_COUNT];
+  int pages = 1;
+  size_t used = 0;
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    page_of[i] = 0;
+    const char *name = _prefs.wl_channels[i].name;
+    if (name[0] == '\0') continue;
+    size_t len = strlen(name) + 5 + (_prefs.wl_hash_only[i] ? 5 : 0);   // " (NN)", " hash"
+    if (used > 0 && used + 1 + len > budget) {
+      pages++;
+      used = 0;
+    }
+    used += (used > 0 ? 1 : 0) + len;
+    page_of[i] = pages;
+  }
+  if (page > pages) page = pages;
+  b.add("%d/%d ", page, pages);
+
+  char channel_hex[4];
+  int listed = 0;
+  for (int i = 0; i < FILTER_CHANNEL_COUNT; i++) {
+    if (page_of[i] != page) continue;
+    mesh::Utils::toHex(channel_hex, _prefs.wl_channels[i].channel.hash, 1);
+    const char *mode = _prefs.wl_hash_only[i] ? " hash" : "";
+    b.add(listed > 0 ? ",%s (%s%s)" : "%s (%s%s)", _prefs.wl_channels[i].name, channel_hex, mode);
+    listed++;
+  }
+  b.markTruncated("..");
 }
