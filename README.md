@@ -1,6 +1,6 @@
 # DMC-Repeater mit Kanal-Whitelist
 
-> **English summary:** This fork adds a channel whitelist to the DutchMeshCore (DMC) repeater filter. When it is on, the repeater only forwards group text messages from the channels you list. Everything else in DMC stays as it is. See the [CLI documentation](./whitelist/docs_whitelist.md).
+> **English summary:** This fork adds a channel whitelist to the DutchMeshCore (DMC) repeater filter. When it is on, the repeater only forwards channel messages (group text and group data) from the channels you list. Everything else in DMC stays as it is. See the [CLI documentation](./whitelist/docs_whitelist.md).
 
 Dieser Fork ergänzt die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) um eine **Whitelist für Kanäle**: Der Repeater leitet nur noch Kanalnachrichten weiter, deren Kanal du ausdrücklich erlaubt hast.
 
@@ -134,7 +134,8 @@ Technische Einzelheiten stehen in der [CLI-Dokumentation](./whitelist/docs_chann
 ## Gut zu wissen
 
 - Die Whitelist ist ab Werk **aus** und wirkt nur bei `filter on`. Ist sie leer, blockiert sie nichts.
-- Sie betrifft nur Kanal-Textnachrichten, die als Flood ankommen. Direktnachrichten, Adverts und andere Pakettypen bleiben unberührt.
+- Ein Kanal wird **komplett** gesperrt oder erlaubt: Textnachrichten und Kanal-Daten, die Apps statt Text über einen Kanal schicken (`GRP_DATA`). Das gilt ab Version `wl3` auch für die Sperrliste und das Tageslimit. Ältere Versionen prüfen nur Textnachrichten.
+- Direktnachrichten, Adverts und andere Pakettypen bleiben unberührt.
 - Es passen bis zu 16 Kanäle hinein. Die Sperrliste von DMC wird weiterhin zuerst geprüft.
 - Ein Eintrag mit `0xNN` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
 - Mit `filter dryrun on` lässt sich alles gefahrlos ausprobieren: Es wird gezählt, aber trotzdem weitergeleitet.
