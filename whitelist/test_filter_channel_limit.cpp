@@ -329,8 +329,110 @@ TEST_F(LimitTest, RepliesFitWithTheLargestValues) {
   EXPECT_NE(nullptr, strstr(reply, ":101!")) << reply;
 }
 
-TEST_F(LimitTest, BadLimitsAreRefused) {
-  for (const char* cmd : { "filter whitelist limit 0", "filter whitelist limit -1",
+// ---- clock corrections: the check must neither run early nor twice ----------
+
+// A block taken over by a check has no messages behind it yet, so any check
+// that runs too early would release it.
+TEST_F(LimitTest, AClockJumpRightAfterTheCheckKeepsTheBlocks) {
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(DAY);
+  EXPECT_EQ(0, burst(noisy, 1));
+  for (int32_t jump : { 30 * (int32_t)DAY, -60 * (int32_t)DAY, (int32_t)DAY, 13 * 3600, -20 * 3600 }) {
+    clock.setCurrentTime(clock.getCurrentTime() + jump);
+    advance(1);
+    EXPECT_EQ(0, burst(noisy, 1)) << "jump " << jump;
+  }
+}
+
+TEST_F(LimitTest, AClockSetBackOverTheCheckHourDoesNotCheckTwice) {
+  run("filter whitelist limit 5");
+  advance(15 * 3600 - 600);   // 02:50
+  burst(noisy, 6);
+  advance(600);               // 03:00, the check
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(300);               // 03:05, set back to 02:55
+  clock.setCurrentTime(clock.getCurrentTime() - 600);
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(300);               // 03:00 again
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(DAY);               // the next day runs as usual
+  EXPECT_EQ(5, burst(noisy, 6));
+}
+
+// Mesh sync corrects drift of some minutes; that must not lose a check.
+TEST_F(LimitTest, ADriftCorrectionOverTheCheckHourStillChecks) {
+  run("filter whitelist limit 5");
+  EXPECT_EQ(5, burst(calm, 5));
+  advance(15 * 3600 - 60);    // 02:59
+  send(filter, noisy);
+  clock.setCurrentTime(clock.getCurrentTime() + 300);   // 03:04
+  EXPECT_EQ(5, burst(calm, 5));
+}
+
+TEST_F(LimitTest, ACheckSkippedByALargeCorrectionIsMadeUp) {
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(DAY);               // check, blocked
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(14 * 3600);         // 02:00, set to 05:00
+  EXPECT_EQ(0, burst(noisy, 1));
+  clock.setCurrentTime(clock.getCurrentTime() + 3 * 3600);
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(16 * 3600);         // 30 hours after the check
+  EXPECT_EQ(5, burst(noisy, 6));
+}
+
+TEST_F(LimitTest, AQuietDayFreesAChannelWithoutAClockToo) {
+  clock.setCurrentTime(1715770351);
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(3 * DAY);
+  EXPECT_EQ(5, burst(noisy, 6));
+}
+
+TEST_F(LimitTest, WithoutAClockOneDayStillBlocks) {
+  clock.setCurrentTime(1715770351);
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(DAY + DAY / 2);
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(DAY / 2);           // 48 h after the start, not after the last message
+  EXPECT_EQ(5, burst(noisy, 6));
+}
+
+// No message arrives between the change and the new check hour.
+TEST_F(LimitTest, AChangedHourDoesNotSkipTheNextCheck) {
+  run("filter whitelist limit 5");
+  EXPECT_EQ(5, burst(calm, 5));
+  run("filter whitelist limit hour 14");
+  advance(3 * 3600);          // 15:00
+  EXPECT_EQ(5, burst(calm, 5));
+}
+
+// The check of 03:00 is due but no message has triggered it yet.
+TEST_F(LimitTest, AChangeRunsADueCheckWithTheOldSettingsFirst) {
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(DAY);
+  run("filter whitelist limit 100");
+  EXPECT_EQ(0, burst(noisy, 1));
+}
+
+TEST_F(LimitTest, ManyTicksAroundTheCheckHourRunItOnce) {
+  run("filter whitelist limit 5");
+  EXPECT_EQ(5, burst(calm, 5));
+  advance(15 * 3600 - 2);
+  g_mock_millis += 900;       // clock and uptime do not tick together
+  for (int i = 0; i < 8; i++) {
+    run("filter whitelist limit");
+    g_mock_millis += 500;
+    if (i % 2) clock.setCurrentTime(clock.getCurrentTime() + 1);
+  }
+  EXPECT_EQ(5, burst(calm, 6));
+}
+
+TEST_F(LimitTest, BadLimitsAreRefused) {  for (const char* cmd : { "filter whitelist limit 0", "filter whitelist limit -1",
                            "filter whitelist limit 65535", "filter whitelist limit abc" }) {
     EXPECT_NE(nullptr, strstr(run(cmd), "limit [<1-65534")) << cmd;
   }
