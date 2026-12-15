@@ -86,7 +86,7 @@ jobs:
 
       - name: Firmware bauen
         env:
-          FIRMWARE_VERSION: v1.19.0.1-wl3
+          FIRMWARE_VERSION: v1.19.0.1-wl4
         run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
 
       - name: Firmware hochladen
