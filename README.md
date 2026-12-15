@@ -140,6 +140,57 @@ Technische Einzelheiten stehen in der [CLI-Dokumentation](./whitelist/docs_chann
 - Ein Eintrag mit `0xNN` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
 - Mit `filter dryrun on` lässt sich alles gefahrlos ausprobieren: Es wird gezählt, aber trotzdem weitergeleitet.
 
+## Nützliche DMC-Funktionen: Strom sparen und Uhrzeit
+
+> **Hinweis:** Diese Funktionen stammen **nicht** aus diesem Fork. Sie sind in der originalen [DMC-Firmware](https://github.com/Dutch-MeshCore/MeshCore) bereits enthalten und funktionieren hier genauso. Sie stehen hier nur, weil oft danach gefragt wird. Alle Einzelheiten: [DMC-Befehlsübersicht](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/cli_commands.md) (Englisch).
+
+### Strom sparen
+
+| Befehl | Wirkung |
+|---|---|
+| `powersaving on` | Der Prozessor schläft, wenn nichts zu tun ist. Auf nRF52-Geräten (XIAO, RAK4631, SenseCAP) wirkt es sofort, der Funkempfang läuft weiter |
+| `set radio.rxps 1` | Zusätzlich schläft der Funkchip in sehr kurzen Pausen. Stufe `1` (vorsichtig) bis `3` (sparsamste), `off` schaltet es aus |
+| `gps off` | Schaltet das GPS aus, wenn es nicht gebraucht wird |
+
+- Beide Schlaffunktionen sind ab Werk aus. Für Akku- und Solarbetrieb ist `powersaving on` der beste erste Schritt.
+- Mit `radio.rxps` können Pakete von Geräten mit Firmware **vor v1.16** verloren gehen. Nur einschalten, wenn der Strom wirklich knapp ist.
+- **SenseCAP Solar:** DMC schaltet das GPS beim ersten Start einmalig ein, auch nach einem Update von älterer Firmware. Ein `gps off` danach bleibt gespeichert.
+
+### Uhrzeit automatisch stellen
+
+Viele Repeater verlieren bei einem Neustart die Uhrzeit, und mit der Zeit kann die Uhr abweichen. Eine richtige Uhr ist auch für das Tageslimit nützlich, damit die Auswertung zur eingestellten Stunde läuft.
+
+**Möglichkeit 1: aus den Adverts anderer Geräte, ganz ohne GPS**
+
+```
+clock mesh on
+```
+
+- Die Uhr wird gestellt, sobald mindestens 5 verschiedene Geräte ungefähr dieselbe Zeit melden. Laut DMC dauert das meist ein bis zwei Stunden.
+- Danach prüft der Repeater alle 6 Stunden nach und gleicht kleine Abweichungen aus.
+- Es greift nur, wenn die Uhr noch nicht gestellt ist. Eine per GPS oder von Hand gestellte Uhr wird nicht überschrieben.
+- Adverts sind keine absolut sichere Zeitquelle. Für den normalen Betrieb reicht es.
+
+**Möglichkeit 2: einmal am Tag per GPS**
+
+```
+gps period 24h
+gps on
+```
+
+- Das GPS geht einmal täglich an, stellt die Uhr und schaltet sich nach dem ersten guten Signal selbst wieder aus.
+- Ohne Signal hört es nach 5 Minuten auf. Nur beim ersten Mal nach einem Neustart sucht es bis zu einer Stunde.
+
+**Möglichkeit 3: einmalig per GPS**
+
+```
+gps once -s
+```
+
+War das GPS aus, geht es nur für diese eine Abfrage an und danach wieder aus.
+
+Mit `clock` siehst du die aktuelle Uhrzeit (UTC), mit `clock mesh` und `gps` den jeweiligen Zustand.
+
 ## Firmware
 
 Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Whitelist eingesetzt wird. Davor laufen die Filter-Tests.
