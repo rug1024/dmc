@@ -14,10 +14,25 @@
 //
 // Pure logic, clocks are passed in. The check runs at `hour` UTC. While the
 // clock is not set it runs every 24 hours of uptime instead.
+//
+// The clock can be corrected at any time (mesh sync, GPS, admin), and a check
+// that runs too early releases channels, because it finds few messages. So the
+// uptime decides how much time really passed, and the clock only says when the
+// check hour is:
+//  - a correction of up to CLOCK_TOLERANCE is taken as drift: a check hour it
+//    skips over still counts as passed
+//  - a larger one is a new clock: only the time that passed by uptime is
+//    looked at, on the new clock
+//  - two checks are at least MIN_GAP apart, so a clock set back over the check
+//    hour does not run the check twice
+//  - if a correction skipped the check hour, the check is made up after OVERDUE
 class ChannelDayLimit {
 public:
   static const uint32_t DAY_SECS = 86400UL;
   static const uint32_t DAY_MS = 86400000UL;
+  static const uint32_t MIN_GAP_MS = 6 * 3600000UL;
+  static const uint32_t OVERDUE_MS = 30 * 3600000UL;
+  static const int32_t CLOCK_TOLERANCE_SECS = 900;   // mesh sync corrects up to 600 s
   // An unset clock starts in the past (2024); anything before 2026 is not set.
   static const uint32_t CLOCK_VALID_FROM = 1767225600UL;
   static const uint16_t MAX_LIMIT = 65534;   // counters saturate at 65535
@@ -26,20 +41,31 @@ public:
 private:
   uint16_t _count[256];
   uint8_t _held[HELD_BYTES];   // one bit per hash byte: blocked by the last check
-  uint32_t _day;
-  uint32_t _last_ms;           // uptime of the last check
-  bool _have_day;
+  uint32_t _seen;              // clock at the last tick
+  uint32_t _seen_ms;           // uptime at the last tick
+  uint32_t _last_ms;           // uptime of the last check, or of the start
   bool _started;
+  bool _checked;               // a check has run since the start
 
-  // `quiet`: a whole day without any channel message has passed since
-  void check(uint32_t limit, bool quiet, uint32_t now_ms) {
+  // `quiet`: a whole period without any message followed the counted one
+  void check(uint32_t limit, bool quiet) {
     for (int i = 0; i < 256; i++) {
       uint8_t bit = (uint8_t)(1 << (i & 7));
       if (!quiet && _count[i] > limit) _held[i >> 3] |= bit;
       else _held[i >> 3] &= (uint8_t)~bit;
       _count[i] = 0;
     }
-    _last_ms = now_ms;
+    _checked = true;
+  }
+
+  // Check hours passed since the last tick.
+  uint32_t checkHoursPassed(uint32_t now, uint32_t elapsed_secs, uint8_t hour) const {
+    uint32_t from = _seen;
+    int32_t correction = (int32_t)(now - _seen - elapsed_secs);
+    if (correction > CLOCK_TOLERANCE_SECS || correction < -CLOCK_TOLERANCE_SECS) from = now - elapsed_secs;
+    if (from >= now) return 0;
+    uint32_t offset = (uint32_t)hour * 3600UL;
+    return (now - offset) / DAY_SECS - (from - offset) / DAY_SECS;
   }
 
 public:
@@ -48,41 +74,41 @@ public:
   void clear() {
     memset(_count, 0, sizeof(_count));
     memset(_held, 0, sizeof(_held));
-    _day = 0;
+    _seen = 0;
+    _seen_ms = 0;
     _last_ms = 0;
-    _have_day = false;
     _started = false;
+    _checked = false;
   }
 
   static bool clockValid(uint32_t now) { return now >= CLOCK_VALID_FROM; }
 
-  // The check hour changed: take the current day as the new starting point.
-  void resync() { _have_day = false; }
-
-  // Call before every use. True when the daily check ran.
+  // Call before every use, and before the hour or the limit is changed.
+  // True when the daily check ran.
   bool tick(uint32_t now, uint32_t now_ms, uint8_t hour, uint32_t limit) {
     if (!_started) {
       _started = true;
+      _seen = now;
+      _seen_ms = now_ms;
       _last_ms = now_ms;
-    }
-    if (!clockValid(now)) {
-      _have_day = false;
-      if (now_ms - _last_ms < DAY_MS) return false;
-      check(limit, false, now_ms);
-      return true;
-    }
-    uint32_t day = (now - (uint32_t)hour * 3600UL) / DAY_SECS;
-    if (!_have_day || day < _day) {   // clock was just set, or stepped back
-      _have_day = true;
-      _day = day;
       return false;
     }
-    if (day == _day) return false;
-    // A day was skipped. Only believe that when the uptime agrees; otherwise
-    // the clock was corrected, which must not release anybody.
-    bool quiet = day - _day > 1 && now_ms - _last_ms > DAY_MS;
-    _day = day;
-    check(limit, quiet, now_ms);
+    uint32_t since_check = now_ms - _last_ms;
+    uint32_t periods;   // since the last tick; all counts are from before the first one
+
+    if (!clockValid(now)) {
+      periods = since_check / DAY_MS;
+      _last_ms += periods * DAY_MS;
+    } else {
+      periods = checkHoursPassed(now, (now_ms - _seen_ms) / 1000UL, hour);
+      if (periods == 1 && _checked && since_check < MIN_GAP_MS) periods = 0;
+      if (periods == 0 && since_check >= OVERDUE_MS) periods = 1;
+      if (periods > 0) _last_ms = now_ms;
+    }
+    _seen = now;
+    _seen_ms = now_ms;
+    if (periods == 0) return false;
+    check(limit, periods > 1);
     return true;
   }
 
