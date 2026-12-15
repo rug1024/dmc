@@ -206,6 +206,7 @@ void Filter::limitList(char* reply) {
 
 void Filter::limitCommand(FILESYSTEM* fs, const char** parts, int n, char* reply) {
   _limit_fs = fs;
+  limitTick();   // a check that is due still runs with the old hour and limit
   if (n <= 3) {
     limitStatus(reply);
   } else if (strcmp(parts[3], "off") == 0) {
@@ -226,7 +227,6 @@ void Filter::limitCommand(FILESYSTEM* fs, const char** parts, int n, char* reply
       return;
     }
     _prefs.wl_limit_hour = (uint32_t)hour;
-    _day_limit.resync();
     save(fs);
     snprintf(reply, FILTER_REPLY_SIZE, "> Filter: limit check at %02u:00 UTC", (unsigned)hour);
   } else {
