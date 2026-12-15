@@ -248,6 +248,87 @@ TEST_F(LimitTest, DryRunForwardsButCounts) {
   EXPECT_NE(nullptr, strstr(run("filter whitelist"), "4 dropped (dry-run)")) << reply;
 }
 
+// A foreign channel with the same hash byte uses up the budget of that byte;
+// the listed channel is told apart by its key and keeps passing.
+TEST_F(LimitTest, ABlockedChannelWithTheSameHashDoesNotBlockTheListedOne) {
+  uint8_t other_secret[PUB_KEY_SIZE] = {};
+  for (int i = 0; i < 16; i++) other_secret[i] = (uint8_t)(0x40 + i);
+  uint8_t own_secret[PUB_KEY_SIZE];
+  memcpy(own_secret, listed.secret, sizeof(own_secret));
+  auto burstWith = [&](Filter& f, const uint8_t* secret, int n) {
+    memcpy(listed.secret, secret, PUB_KEY_SIZE);   // send() signs with this key
+    int passed = 0;
+    for (int i = 0; i < n; i++) passed += send(f, listed.hash[0]);
+    return passed;
+  };
+  run("filter whitelist limit 5");
+  EXPECT_EQ(5, burstWith(filter, other_secret, 20));
+  EXPECT_EQ(20, burstWith(filter, own_secret, 20));
+  advance(DAY);
+  EXPECT_EQ(0, burstWith(filter, other_secret, 20));   // held by the daily check
+  EXPECT_EQ(20, burstWith(filter, own_secret, 20));
+  Filter again{acl, clock};                            // and after a reboot
+  ASSERT_TRUE(again.load(&disk));
+  EXPECT_EQ(0, burstWith(again, other_secret, 5));
+  EXPECT_EQ(20, burstWith(again, own_secret, 20));
+}
+
+TEST_F(LimitTest, ChangingTheLimitTakesEffectAtOnceAndKeepsTheCounts) {
+  run("filter whitelist limit 10");
+  EXPECT_EQ(8, burst(noisy, 8));
+  run("filter whitelist limit 5");
+  EXPECT_EQ(0, burst(noisy, 1));   // ninth message
+  run("filter whitelist limit 12");
+  EXPECT_EQ(3, burst(noisy, 6));   // 10, 11, 12
+  advance(DAY);
+  EXPECT_EQ(0, burst(noisy, 1));
+  run("filter whitelist limit 100");
+  EXPECT_EQ(0, burst(noisy, 1)) << "held until the next check";
+  run("filter whitelist limit reset");
+  EXPECT_EQ(1, burst(noisy, 1));
+}
+
+TEST_F(LimitTest, AllThatIsNotAFloodedGroupTextIsNotCounted) {
+  run("filter whitelist limit 1");
+  for (int type : { PAYLOAD_TYPE_TXT_MSG, PAYLOAD_TYPE_GRP_DATA, PAYLOAD_TYPE_ADVERT }) {
+    mesh::Packet p;
+    p.header = ROUTE_TYPE_FLOOD | (type << PH_TYPE_SHIFT);
+    p.setPathHashSizeAndCount(1, 0);
+    memset(p.payload, 0, sizeof(p.payload));
+    p.payload[0] = noisy;
+    p.payload_len = 40;
+    for (int i = 0; i < 3; i++) EXPECT_TRUE(filter.allowPacketForward(&p)) << type;
+  }
+  EXPECT_STREQ("None", run("filter whitelist limit list"));
+}
+
+// The uptime counter wraps after 49.7 days.
+TEST_F(LimitTest, KeepsWorkingWhenTheUptimeCounterWraps) {
+  g_mock_millis = 0xFFFFFFFFUL - 3600000UL;   // one hour before
+  run("filter whitelist limit 5");
+  burst(noisy, 6);
+  advance(DAY);
+  EXPECT_EQ(0, burst(noisy, 6));
+  advance(DAY);
+  EXPECT_EQ(0, burst(noisy, 1));
+  advance(DAY);
+  EXPECT_EQ(5, burst(noisy, 6));
+}
+
+TEST_F(LimitTest, RepliesFitWithTheLargestValues) {
+  clock.setCurrentTime(1715770351);
+  run("filter whitelist off");
+  run("filter whitelist limit 65534");
+  EXPECT_NE(nullptr, strstr(reply, "(inactive: whitelist off)")) << reply;
+  EXPECT_LT(strlen(reply), (size_t)FILTER_REPLY_SIZE - 1);
+  run("filter whitelist on");
+  run("filter whitelist limit 100");
+  for (int i = 0; i < 40; i++) burst((uint8_t)(noisy + i), 101);
+  run("filter whitelist limit list");
+  EXPECT_EQ(nullptr, strstr(reply, "..")) << reply;
+  EXPECT_NE(nullptr, strstr(reply, ":101!")) << reply;
+}
+
 TEST_F(LimitTest, BadLimitsAreRefused) {
   for (const char* cmd : { "filter whitelist limit 0", "filter whitelist limit -1",
                            "filter whitelist limit 65535", "filter whitelist limit abc" }) {
