@@ -37,6 +37,29 @@ Der letzte Befehl zeigt den Zustand, die Zahl der Kanäle und wie viele Nachrich
 | `filter whitelist add 0x3c` | Kanal nur über sein Hash-Byte erlauben, z. B. einen privaten Kanal |
 | `filter whitelist remove #name` | Kanal entfernen |
 
+## Optional: Tageslimit statt Komplettsperre
+
+Wer fremde Kanäle nicht ganz aussperren will, kann ihnen ein Tageslimit geben. Die Funktion ist ab Werk **aus**, die Whitelist sperrt dann wie beschrieben alles andere.
+
+```
+filter whitelist limit 50
+```
+
+- Jeder Kanal, der nicht in der Whitelist steht, darf 50 Nachrichten pro Tag senden. Ab der 51. ist er sofort gesperrt.
+- Einmal am Tag wird ausgewertet (3 Uhr UTC, also 4 Uhr Winterzeit oder 5 Uhr Sommerzeit). Wer über dem Limit lag, bleibt bis zur nächsten Auswertung gesperrt, alle anderen beginnen wieder bei 0.
+- Gesperrte Kanäle werden weiter mitgezählt. Ein Dauerstörer kommt also erst zurück, wenn er einen Tag lang unter dem Limit geblieben ist.
+- Kanäle in der Whitelist sind nicht begrenzt.
+
+| Befehl | Wirkung |
+|---|---|
+| `filter whitelist limit` | Zustand anzeigen |
+| `filter whitelist limit <Anzahl>` / `off` | Limit setzen oder ausschalten |
+| `filter whitelist limit hour <0-23>` | Stunde der Auswertung in UTC |
+| `filter whitelist limit list` | Gesperrte und aktivste Kanäle, z. B. `3c:120! 7f:12` (`!` = gesperrt) |
+| `filter whitelist limit reset` | Zähler und Sperren löschen |
+
+Das Limit wirkt nur bei `filter on` und `filter whitelist on`. Der Repeater kann private und öffentliche Kanäle nicht unterscheiden, **private Kanäle gehen also bis zum Limit ebenfalls durch**. Kanäle mit demselben Hash-Byte teilen sich ein Kontingent. Nach einem Neustart beginnen die Zähler bei 0, die Sperren der letzten Auswertung bleiben. Details: [CLI-Dokumentation](./whitelist/docs_channel_limit.md).
+
 ## Gut zu wissen
 
 - Die Whitelist ist ab Werk **aus** und wirkt nur bei `filter on`. Ist sie leer, blockiert sie nichts.
