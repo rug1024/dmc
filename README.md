@@ -1,3 +1,71 @@
+# DMC-Repeater mit Kanal-Whitelist
+
+> **English summary:** This fork adds a channel whitelist to the DutchMeshCore (DMC) repeater filter. When it is on, the repeater only forwards group text messages from the channels you list. Everything else in DMC stays as it is. See the [CLI documentation](./whitelist/docs_whitelist.md).
+
+Dieser Fork ergänzt die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) um eine **Whitelist für Kanäle**: Der Repeater leitet nur noch Kanalnachrichten weiter, deren Kanal du ausdrücklich erlaubt hast.
+
+## Warum gibt es diesen Fork?
+
+DMC kann einzelne Kanäle sperren (`filter channel`). Das hat im Alltag Grenzen:
+
+- Man läuft den Störern hinterher, denn jeder neue Kanal muss erst auffallen und dann einzeln gesperrt werden.
+- Die Sperrliste fasst höchstens 16 Kanäle.
+- Bis dahin belegen unerwünschte Kanäle Sendezeit, die im Funknetz knapp ist.
+
+Die Whitelist dreht das um: Einmal die gewünschten Kanäle eintragen, alle anderen werden nicht mehr weitergeleitet. Bei DMC ist die Funktion als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) eingereicht. Bis sie dort vielleicht übernommen wird, wird sie hier gepflegt.
+
+## Schnellstart
+
+```
+filter on
+filter whitelist add Public
+filter whitelist add #deinkanal
+filter whitelist on
+filter whitelist
+```
+
+Der letzte Befehl zeigt den Zustand, die Zahl der Kanäle und wie viele Nachrichten verworfen wurden.
+
+## Befehle
+
+| Befehl | Wirkung |
+|---|---|
+| `filter whitelist` | Zustand und Zähler anzeigen, auch warum die Whitelist gerade nicht wirkt |
+| `filter whitelist on` / `off` | Ein- oder ausschalten |
+| `filter whitelist list [Seite]` | Eingetragene Kanäle anzeigen |
+| `filter whitelist add #name` | Kanal erlauben, der Schlüssel wird geprüft |
+| `filter whitelist add 0x3c` | Kanal nur über sein Hash-Byte erlauben, z. B. einen privaten Kanal |
+| `filter whitelist remove #name` | Kanal entfernen |
+
+## Gut zu wissen
+
+- Die Whitelist ist ab Werk **aus** und wirkt nur bei `filter on`. Ist sie leer, blockiert sie nichts.
+- Sie betrifft nur Kanal-Textnachrichten, die als Flood ankommen. Direktnachrichten, Adverts und andere Pakettypen bleiben unberührt.
+- Es passen bis zu 16 Kanäle hinein. Die Sperrliste von DMC wird weiterhin zuerst geprüft.
+- Ein Eintrag mit `0xNN` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
+- Mit `filter dryrun on` lässt sich alles gefahrlos ausprobieren: Es wird gezählt, aber trotzdem weitergeleitet.
+
+## Firmware
+
+Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Whitelist eingesetzt wird. Davor laufen die Filter-Tests.
+
+| Gerät | Build |
+|---|---|
+| Seeed XIAO nRF52840 | `Xiao_nrf52_repeater` |
+| LilyGo T-Beam 1W | `LilyGo_TBeam_1W_repeater` |
+| Seeed SenseCAP Solar | `SenseCap_Solar_repeater` (weiße LED abgeschaltet) |
+| RAK4631 | `RAK_4631_repeater` |
+
+Die fertigen Dateien hängen unter [Actions](https://github.com/rug1024/dmc/actions/workflows/whitelist-build.yml) am jeweiligen Lauf bei „Artifacts“. Zum Herunterladen muss man bei GitHub angemeldet sein, und GitHub löscht sie nach einiger Zeit.
+
+Der Quellcode der Whitelist liegt im Ordner [`whitelist/`](./whitelist). Er wird erst beim Bauen eingesetzt. Wer diesen Branch direkt kompiliert, bekommt eine Firmware **ohne** Whitelist.
+
+Dies ist ein privates Projekt und keine offizielle Firmware von DMC oder MeshCore. Nutzung auf eigene Gefahr.
+
+---
+
+*Ab hier folgt die ursprüngliche README von MeshCore.*
+
 ## About MeshCore
 
 MeshCore is a lightweight, portable C++ library that enables multi-hop packet routing for embedded projects using LoRa and other packet radios. It is designed for developers who want to create resilient, decentralized communication networks that work without the internet.
