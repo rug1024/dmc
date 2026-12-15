@@ -1,4 +1,4 @@
-### Daily limit for channels that are not on the whitelist (GRP_TXT)
+### Daily limit for channels that are not on the whitelist (GRP_TXT, GRP_DATA)
 **Usage:**
 - `filter whitelist limit`
 - `filter whitelist limit <n>`
@@ -13,7 +13,7 @@
 
 **Default:** `off`, hour `3`
 
-**Note:** With the limit off, the whitelist drops every unlisted channel. With a limit, each unlisted channel may send `n` messages; from the next one on it is blocked at once. At the daily check, channels that went over stay blocked until the next check and all others start again at zero. Messages of a blocked channel keep counting, so it only comes back after a day within its limit. Listed channels are never limited.
+**Note:** With the limit off, the whitelist drops every unlisted channel. With a limit, each unlisted channel may send `n` messages; from the next one on it is blocked at once. At the daily check, channels that went over stay blocked until the next check and all others start again at zero. Messages of a blocked channel keep counting, so it only comes back after a day within its limit. Group text and group data count together. Listed channels are never limited.
 
 The limit needs `filter on` and `filter whitelist on`. Unlike the plain whitelist it also acts on an empty list: then every channel is limited. The repeater has no key for unlisted channels, so it cannot tell public and private ones apart, and channels that share a hash byte (256 values) share a budget. Senders cannot be told apart either. While the clock is not set, the check runs every 24 hours of uptime.
 
