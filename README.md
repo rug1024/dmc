@@ -76,6 +76,29 @@ Mit `filter whitelist limit off` schaltest du das Limit wieder aus. Fremde Kanä
 
 Die Auswertung läuft einmal täglich um 3 Uhr UTC. Das ist in Deutschland 4 Uhr im Winter und 5 Uhr im Sommer.
 
+### Beispiel: Zwei Kanäle mit demselben Hash
+
+Es gibt nur 256 verschiedene Hash-Werte, deshalb können zwei Kanäle denselben haben. **Ein Kanal, der mit Namen auf der Whitelist steht, wird trotzdem nie durch das Tageslimit gesperrt.**
+
+Angenommen, `#nrw` steht auf der Whitelist und hat den Hash `d0`. Ein fremder Kanal hat zufällig ebenfalls `d0` und sendet 300 Nachrichten am Tag. Das Limit ist 50:
+
+| | `#nrw` (auf der Whitelist) | Fremder Kanal (gleicher Hash) |
+|---|---|---|
+| Passt der Schlüssel zu `#nrw`? | Ja | Nein |
+| Zählt für das Limit? | Nein | Ja |
+| Nach 50 Nachrichten | Läuft normal weiter | Gesperrt |
+
+Der Repeater prüft also zuerst, ob eine Nachricht wirklich zu einem Kanal der Whitelist gehört. Erst wenn nicht, gilt das Limit.
+
+**Wichtig:** Das klappt nur bei Einträgen mit Namen.
+
+| Eintrag | Ergebnis |
+|---|---|
+| `filter whitelist add #nrw` | Nur `#nrw` ist vom Limit ausgenommen |
+| `filter whitelist add 0xd0` | **Alle** Kanäle mit dem Hash `d0` gehen unbegrenzt durch, auch der fremde |
+
+Unabhängig vom Tageslimit gibt es im DMC-Filter ein Minutenlimit für alle Kanalnachrichten zusammen (Standard: 20 pro Minute, Befehl `filter rate`). Bei sehr viel Betrieb kann dadurch auch eine Nachricht aus einem Whitelist-Kanal wegfallen.
+
 ### Befehle zum Limit
 
 | Befehl | Wirkung |
