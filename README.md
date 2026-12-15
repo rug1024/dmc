@@ -39,26 +39,74 @@ Der letzte Befehl zeigt den Zustand, die Zahl der Kanäle und wie viele Nachrich
 
 ## Optional: Tageslimit statt Komplettsperre
 
-Wer fremde Kanäle nicht ganz aussperren will, kann ihnen ein Tageslimit geben. Die Funktion ist ab Werk **aus**, die Whitelist sperrt dann wie beschrieben alles andere.
+**Kurz gesagt:** Ohne Limit lässt der Repeater nur die Kanäle aus deiner Whitelist durch. Mit Limit dürfen auch alle anderen Kanäle senden, aber nur eine begrenzte Zahl von Nachrichten pro Tag. Wer zu viel sendet, wird gesperrt.
+
+Das Limit ist ab Werk **aus**. Wer es nicht braucht, muss nichts tun.
+
+### Welche Einstellung passt zu mir?
+
+| Ich möchte … | Einstellung |
+|---|---|
+| nur meine eigenen Kanäle weiterleiten | Whitelist an, Limit aus |
+| auch fremde Kanäle weiterleiten, aber Dauersender bremsen | Whitelist an, Limit z. B. 50 |
+| alles weiterleiten wie bei der normalen DMC-Firmware | Whitelist aus |
+
+### Einschalten
+
+Trage zuerst deine wichtigen Kanäle ein, denn sie sind vom Limit ausgenommen:
 
 ```
+filter on
+filter whitelist add Public
+filter whitelist add #deinkanal
+filter whitelist on
 filter whitelist limit 50
 ```
 
-- Jeder Kanal, der nicht in der Whitelist steht, darf 50 Nachrichten pro Tag senden. Ab der 51. ist er sofort gesperrt.
-- Einmal am Tag wird ausgewertet (3 Uhr UTC, also 4 Uhr Winterzeit oder 5 Uhr Sommerzeit). Wer über dem Limit lag, bleibt bis zur nächsten Auswertung gesperrt, alle anderen beginnen wieder bei 0.
-- Gesperrte Kanäle werden weiter mitgezählt. Ein Dauerstörer kommt also erst zurück, wenn er einen Tag lang unter dem Limit geblieben ist.
-- Kanäle in der Whitelist sind nicht begrenzt.
+Mit `filter whitelist limit off` schaltest du das Limit wieder aus. Fremde Kanäle sind dann wieder ganz gesperrt.
+
+### Ein Beispiel mit Limit 50
+
+| Zeitpunkt | `#ruhig` (10 Nachrichten am Tag) | `#dauersender` (300 Nachrichten am Tag) |
+|---|---|---|
+| Tag 1 | Alles geht durch | Die ersten 50 gehen durch, danach ist sofort gesperrt |
+| Auswertung in der Nacht | Beginnt wieder bei 0 | War über 50 und bleibt gesperrt |
+| Tag 2 | Alles geht durch | Den ganzen Tag gesperrt |
+| Danach | Alles geht durch | Wieder frei, sobald er zwischen zwei Auswertungen höchstens 50 Nachrichten sendet |
+
+Die Auswertung läuft einmal täglich um 3 Uhr UTC. Das ist in Deutschland 4 Uhr im Winter und 5 Uhr im Sommer.
+
+### Befehle zum Limit
 
 | Befehl | Wirkung |
 |---|---|
-| `filter whitelist limit` | Zustand anzeigen |
-| `filter whitelist limit <Anzahl>` / `off` | Limit setzen oder ausschalten |
-| `filter whitelist limit hour <0-23>` | Stunde der Auswertung in UTC |
-| `filter whitelist limit list` | Gesperrte und aktivste Kanäle, z. B. `3c:120! 7f:12` (`!` = gesperrt) |
-| `filter whitelist limit reset` | Zähler und Sperren löschen |
+| `filter whitelist limit` | Zeigt Limit, Uhrzeit der Auswertung und Zahl der gesperrten Kanäle |
+| `filter whitelist limit 50` | Setzt das Limit auf 50 Nachrichten pro Tag und Kanal |
+| `filter whitelist limit off` | Schaltet das Limit aus |
+| `filter whitelist limit list` | Zeigt die gesperrten und die aktivsten Kanäle |
+| `filter whitelist limit hour 3` | Ändert die Stunde der Auswertung (in UTC) |
+| `filter whitelist limit reset` | Löscht alle Zähler und Sperren |
 
-Das Limit wirkt nur bei `filter on` und `filter whitelist on`. Der Repeater kann private und öffentliche Kanäle nicht unterscheiden, **private Kanäle gehen also bis zum Limit ebenfalls durch**. Kanäle mit demselben Hash-Byte teilen sich ein Kontingent. Nach einem Neustart beginnen die Zähler bei 0, die Sperren der letzten Auswertung bleiben. Details: [CLI-Dokumentation](./whitelist/docs_channel_limit.md).
+Die Liste sieht zum Beispiel so aus: `3c:120! 7f:12`. Der Kanal mit dem Hash `3c` hat 120 Nachrichten gesendet und ist gesperrt (`!`). Der Kanal `7f` hat 12 gesendet und ist frei. Namen kann der Repeater hier nicht anzeigen, weil er fremde Kanäle nur an ihrem Hash erkennt.
+
+### Häufige Fragen
+
+**Wird ein einzelner Nutzer gesperrt?**
+Nein, immer der ganze Kanal. Wer eine Kanalnachricht geschrieben hat, ist verschlüsselt und für den Repeater nicht sichtbar.
+
+**Gehen auch private Kanäle durch?**
+Ja, bis zum Limit. Der Repeater kann private und öffentliche Kanäle nicht unterscheiden. Wer das nicht möchte, lässt das Limit aus.
+
+**Kann ein ruhiger Kanal versehentlich gesperrt werden?**
+Das kann vorkommen. Es gibt nur 256 verschiedene Hash-Werte, und Kanäle mit demselben Wert teilen sich ein Limit. Trage einen betroffenen Hashtag-Kanal einfach mit Namen in die Whitelist ein.
+
+**Was passiert bei einem Neustart?**
+Das Limit und die Sperren der letzten Auswertung bleiben erhalten. Die laufenden Zähler beginnen wieder bei 0.
+
+**Muss die Uhr des Repeaters stimmen?**
+Am besten ja. Ist sie nicht gestellt, wertet er alle 24 Stunden Laufzeit aus statt zur eingestellten Stunde.
+
+Technische Einzelheiten stehen in der [CLI-Dokumentation](./whitelist/docs_channel_limit.md) (Englisch).
 
 ## Gut zu wissen
 
