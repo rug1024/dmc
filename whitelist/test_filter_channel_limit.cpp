@@ -288,9 +288,9 @@ TEST_F(LimitTest, ChangingTheLimitTakesEffectAtOnceAndKeepsTheCounts) {
   EXPECT_EQ(1, burst(noisy, 1));
 }
 
-TEST_F(LimitTest, AllThatIsNotAFloodedGroupTextIsNotCounted) {
+TEST_F(LimitTest, PacketsThatAreNotOnAChannelAreNotCounted) {
   run("filter whitelist limit 1");
-  for (int type : { PAYLOAD_TYPE_TXT_MSG, PAYLOAD_TYPE_GRP_DATA, PAYLOAD_TYPE_ADVERT }) {
+  for (int type : { PAYLOAD_TYPE_TXT_MSG, PAYLOAD_TYPE_ADVERT }) {
     mesh::Packet p;
     p.header = ROUTE_TYPE_FLOOD | (type << PH_TYPE_SHIFT);
     p.setPathHashSizeAndCount(1, 0);
