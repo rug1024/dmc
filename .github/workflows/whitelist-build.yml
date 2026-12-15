@@ -38,9 +38,11 @@ jobs:
         run: |
           python3 wl-src/whitelist/apply_whitelist.py
           python3 wl-src/whitelist/apply_channel_limit.py
-          mkdir -p test/test_filter_whitelist test/test_filter_channel_limit
+          python3 wl-src/whitelist/apply_channel_data.py
+          mkdir -p test/test_filter_whitelist test/test_filter_channel_limit test/test_filter_channel_data
           cp wl-src/whitelist/test_filter_whitelist.cpp test/test_filter_whitelist/
           cp wl-src/whitelist/test_filter_channel_limit.cpp test/test_filter_channel_limit/
+          cp wl-src/whitelist/test_filter_channel_data.cpp test/test_filter_channel_data/
 
       - name: Filter-Unit-Tests
         run: pio test -e native -f "test_filter*"
@@ -72,6 +74,7 @@ jobs:
         run: |
           python3 wl-src/whitelist/apply_whitelist.py
           python3 wl-src/whitelist/apply_channel_limit.py
+          python3 wl-src/whitelist/apply_channel_data.py
 
       - name: SenseCAP weisse LED aus
         if: matrix.target == 'SenseCap_Solar_repeater'
@@ -83,7 +86,7 @@ jobs:
 
       - name: Firmware bauen
         env:
-          FIRMWARE_VERSION: v1.19.0.1-wl2
+          FIRMWARE_VERSION: v1.19.0.1-wl3
         run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
 
       - name: Firmware hochladen
