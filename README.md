@@ -4,6 +4,8 @@
 
 Dieser Fork ergänzt die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) um eine **Whitelist für Kanäle**: Der Repeater leitet nur noch Kanalnachrichten weiter, deren Kanal du ausdrücklich erlaubt hast.
 
+> **Merkblatt zum Ausdrucken:** [Empfohlene MeshCore-Settings für regionale Kommunikation (PDF)](./merkblatt/MeshCore-Settings-regionale-Kommunikation.pdf)
+
 ## Warum gibt es diesen Fork?
 
 DMC kann einzelne Kanäle sperren (`filter channel`). Das hat im Alltag Grenzen:
