@@ -16,6 +16,24 @@ DMC kann einzelne Kanäle sperren (`filter channel`). Das hat im Alltag Grenzen:
 
 Die Whitelist dreht das um: Einmal die gewünschten Kanäle eintragen, alle anderen werden nicht mehr weitergeleitet. Bei DMC ist die Funktion als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) eingereicht. Bis sie dort vielleicht übernommen wird, wird sie hier gepflegt.
 
+## Warum Filter? Damit das Netz im Notfall frei ist
+
+LoRa hat nur wenig Sendezeit, und alle teilen sich denselben Funkkanal. Jede Nachricht, die ein Repeater weiterleitet, belegt diese Zeit. Testnachrichten, Spam und fremde Kanäle erhöhen so das Risiko, dass wichtige Meldungen kollidieren und nicht ankommen. Im Notfall muss das Netz zuverlässig sein, deshalb sollten Repeater möglichst nur weiterleiten, was gebraucht wird.
+
+**So entlastest du das Netz:**
+
+1. **Whitelist:** Nur die vereinbarten Kanäle werden weitergeleitet, z. B. `Public`, `#duesseldorf` und `#nrw`.
+2. **Blacklist:** Spam-Kanäle gezielt sperren, derzeit vor allem `#test`.
+3. **Tageslimit (optional):** Nicht gelistete Kanäle dürfen nur eine begrenzte Zahl Nachrichten pro Tag senden.
+4. **Regionen und Hop-Grenzen:** Nachrichten bleiben in der Region und wandern nicht unnötig weit.
+5. **Sparsam senden:** Tests kurz halten und nicht zu häufig Adverts schicken.
+
+**Direktnachrichten** sind von Whitelist und Tageslimit nicht betroffen.
+
+**Wichtig für den Notfall:** Ein nicht freigeschalteter Kanal wird gesperrt oder begrenzt, auch wenn die Meldung dringend ist. Vereinbart deshalb **vorher**, welche Kanäle im Ernstfall gelten, tragt sie auf allen Repeatern ein und übt ihre Nutzung.
+
+Filter entlasten das Netz, garantieren aber keine Zustellung. Dafür braucht es auch gute Standorte, mehrere Wege und eine gesicherte Stromversorgung. Und je mehr Betreiber mitmachen, desto größer die Wirkung.
+
 ## Schnellstart
 
 ```
