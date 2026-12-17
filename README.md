@@ -20,6 +20,8 @@ Die Whitelist dreht das um: Einmal die gewünschten Kanäle eintragen, alle ande
 
 LoRa hat nur wenig Sendezeit, und alle teilen sich denselben Funkkanal. Jede Nachricht, die ein Repeater weiterleitet, belegt diese Zeit. Testnachrichten, Spam und fremde Kanäle erhöhen so das Risiko, dass wichtige Meldungen kollidieren und nicht ankommen. Im Notfall muss das Netz zuverlässig sein, deshalb sollten Repeater möglichst nur weiterleiten, was gebraucht wird.
 
+**Funk ist halbduplex:** Während ein Repeater eine Nachricht sendet, kann er nichts anderes hören, und während er eine empfängt, keine zweite, die zur selben Zeit eintrifft. Jede Spam-Nachricht, die weitergeleitet wird, macht Repeater und ihre Nachbarn für diesen Moment blockiert oder taub für wichtige Meldungen. Das geht direkt zulasten der Zuverlässigkeit.
+
 **So entlastest du das Netz:**
 
 1. **Whitelist:** Nur die vereinbarten Kanäle werden weitergeleitet, z. B. `Public`, `#duesseldorf` und `#nrw`.
