@@ -59,9 +59,11 @@ Der letzte Befehl zeigt den Zustand, die Zahl der Kanäle und wie viele Nachrich
 | `filter whitelist add 0x3c` | Kanal nur über sein Hash-Byte erlauben, z. B. einen privaten Kanal |
 | `filter whitelist remove #name` | Kanal entfernen |
 
-## Optional: Tageslimit statt Komplettsperre
+## Optional: Tageslimit als Ergänzung zur Whitelist
 
 **Kurz gesagt:** Ohne Limit lässt der Repeater nur die Kanäle aus deiner Whitelist durch. Mit Limit dürfen auch alle anderen Kanäle senden, aber nur eine begrenzte Zahl von Nachrichten pro Tag. Wer zu viel sendet, wird gesperrt.
+
+Das Limit ersetzt weder Whitelist noch Sperrliste, sondern **ergänzt** sie. Kombiniert gilt: Kanäle der Whitelist sind unbegrenzt, gesperrte Kanäle (Sperrliste, z. B. `#test`) bleiben ganz gesperrt, und alle übrigen bekommen das Tageslimit.
 
 Das Limit ist ab Werk **aus**. Wer es nicht braucht, muss nichts tun.
 
