@@ -1,8 +1,8 @@
-> **Branch `upstream-whitelist`.** Hier steckt die Kanal-Whitelist von DMC selbst in der Firmware (seit 18.12.2026 in `dmc-dev`). Der Branch `main` ist der Stand davor, mit der eigenen Whitelist und dem Tageslimit.
+> **Branch `upstream-whitelist`.** Hier steckt die Kanal-Whitelist von DMC selbst in der Firmware (seit 18.12.2026 in `dmc-dev`). Der Branch `main` ist der Stand davor, mit der eigenen Whitelist (nur zur Sicherheit aufgehoben). Das Tageslimit pro Kanal ist auch hier wieder dabei, solange es DMC selbst nicht hat.
 
 # DMC-Repeater mit Community-Standardwerten
 
-> **English summary:** This fork builds the DutchMeshCore (DMC) repeater firmware with two additions: community defaults for a device that has no saved settings yet (radio, block list, whitelist, regions, flood limits), and a small fix that rate limits group data after the channel lists instead of before. The channel whitelist itself is part of DMC since 2026-12-18 (`dmc-dev`, [PR #130](https://github.com/Dutch-MeshCore/MeshCore/pull/130)). Branch `main` still has the older own whitelist with a daily limit per channel.
+> **English summary:** This fork builds the DutchMeshCore (DMC) repeater firmware with three additions: a daily limit per channel for channels that are not on the whitelist, community defaults for a device that has no saved settings yet (radio, block list, whitelist, regions, flood limits), and a small fix that rate limits group data after the channel lists instead of before. The channel whitelist itself is part of DMC since 2026-12-18 (`dmc-dev`, [PR #130](https://github.com/Dutch-MeshCore/MeshCore/pull/130)). Branch `main` still has the older own whitelist.
 
 Dieser Fork baut die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) mit **Standardwerten für unser Netz im Ruhrgebiet**, damit ein neues Gerät ohne langes Einrichten passt. Die Kanal-Whitelist, mit der der Repeater nur noch ausdrücklich erlaubte Kanäle weiterleitet, bringt DMC inzwischen selbst mit.
 
@@ -12,6 +12,7 @@ Dieser Fork baut die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.
 
 Die Whitelist entstand hier als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) an DMC. Seit sie dort übernommen wurde, braucht es dafür keinen eigenen Code mehr. Der Fork liefert noch:
 
+- **Tageslimit pro Kanal:** Nicht gelistete Kanäle dürfen eine einstellbare Zahl Nachrichten pro Tag senden, statt komplett gesperrt zu sein (siehe [unten](#tageslimit-pro-kanal)). Das gibt es in DMC selbst nicht.
 - **Standardwerte für neue Geräte:** Funk, Sperrliste, Whitelist, Regionen und Flood-Grenzen sind schon gesetzt (siehe [unten](#standardwerte-für-neue-geräte)).
 - **Einen kleinen Fix:** Kanal-Daten werden erst nach Sperrliste und Whitelist auf das Minutenlimit geprüft. Vorher konnte Spam auf einem fremden Kanal das Budget aufbrauchen und Daten eines erlaubten Kanals verdrängen, zum Beispiel Fleet-Jobs. Er ließe sich als Vorschlag an DMC weitergeben.
 - **Dieses Merkblatt und die Erklärungen** für die Community.
@@ -91,7 +92,21 @@ Gut zu wissen: Ist die Whitelist an, aber leer, antwortet `filter whitelist on` 
 
 ## Tageslimit pro Kanal
 
-Das Tageslimit (nicht gelistete Kanäle dürfen eine bestimmte Zahl Nachrichten pro Tag senden) gibt es **nur auf dem Branch `main`**. Dort läuft aber noch die eigene Whitelist von vor DMC #130. Die beiden Firmwares speichern die Whitelist unterschiedlich: Wer zwischen ihnen wechselt, muss die Whitelist neu eintragen.
+Ergänzung zur Whitelist, ab Werk **aus**. Ohne Limit wird jeder Kanal verworfen, der nicht auf der Whitelist steht (wie in DMC). Mit Limit dürfen auch fremde Kanäle senden, aber nur so viele Nachrichten pro Tag. Whitelist-Kanäle sind nie begrenzt, und die Sperrliste hat weiter Vorrang.
+
+| Befehl | Wirkung |
+|---|---|
+| `filter whitelist limit 50` | 50 Nachrichten pro Tag und fremdem Kanal, ab der 51. gesperrt (1 bis 65534) |
+| `filter whitelist limit` | Status anzeigen |
+| `filter whitelist limit list` | Aktivste Kanäle, z. B. `3c:120! 7f:12` (`!` = gesperrt) |
+| `filter whitelist limit hour 3` | Stunde der täglichen Auswertung in UTC (0 bis 23, ab Werk 3) |
+| `filter whitelist limit reset` | Zähler und Sperren löschen |
+| `filter whitelist limit off` | Limit aus, fremde Kanäle wieder ganz gesperrt |
+
+`filter stats whitelist` zeigt das Limit zusätzlich an („unlisted max 50/day“). Die Auswertung läuft einmal täglich zur eingestellten Stunde: Wer über dem Limit lag, bleibt bis zur nächsten Auswertung gesperrt. Dafür braucht der Repeater eine gültige Uhrzeit (`clock mesh on` hilft). **Private Kanäle gehen bis zum Limit auch durch**, weil der Repeater ihren Namen nicht kennt.
+
+Das Limit ist ein Zusatz dieses Forks. Die Zähler beginnen nach einem Neustart von vorn, die letzten Sperren bleiben gespeichert. Läuft ein Gerät mit der Firmware von `main`, muss man die Whitelist beim Wechsel neu eintragen, weil beide sie unterschiedlich speichern.
+
 ## Standardwerte für neue Geräte
 
 Diese Firmware bringt Einstellungen mit, die für unser Netz im Ruhrgebiet passen. Sie gelten **nur, wenn ein Gerät noch keine eigenen Einstellungen hat**, also bei einem neuen Gerät oder nach `erase`. Ein Repeater, der schon läuft, behält alles, was er gespeichert hat. Wer die Firmware auf einem laufenden Repeater aufspielt, merkt davon nichts.
@@ -212,7 +227,7 @@ Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Standardwerte un
 
 Die fertigen Dateien hängen unter [Actions](https://github.com/rug1024/dmc/actions/workflows/whitelist-build.yml) am jeweiligen Lauf bei „Artifacts“. Zum Herunterladen muss man bei GitHub angemeldet sein, und GitHub löscht sie nach einiger Zeit.
 
-Die Patches liegen im Ordner [`whitelist/`](./whitelist). Sie werden erst beim Bauen eingesetzt, den Branch direkt zu kompilieren ergibt also eine Firmware ohne Standardwerte. Wer selbst baut, braucht dazu außerdem die Flags `-DDMC_BOOT_DEFAULTS -DLORA_CR=8`.
+Die Patches (Tageslimit, Standardwerte, Fix für Kanal-Daten) liegen im Ordner [`whitelist/`](./whitelist). Sie werden erst beim Bauen eingesetzt, den Branch direkt zu kompilieren ergibt also eine Firmware ohne Standardwerte. Wer selbst baut, braucht dazu außerdem die Flags `-DDMC_BOOT_DEFAULTS -DLORA_CR=8`.
 
 Dies ist ein privates Projekt und keine offizielle Firmware von DMC oder MeshCore. Nutzung auf eigene Gefahr.
 
