@@ -175,7 +175,7 @@ Diese Firmware bringt Einstellungen mit, die für unser Netz im Ruhrgebiet passe
 | Whitelist (an) | `Public`, `#bochum`, `#nrw` |
 | Filter | an, mindestens 2 Byte Pfad-Hash, Prüfung auf fehlerhafte Texte an |
 | Regionen | `*` nicht weiterleiten, `de` nicht weiterleiten, `de-nw` weiterleiten, `ruhrgebiet` weiterleiten (Standardregion) |
-| Reichweite | `flood.max` 7, `flood.max.unscoped` 1, `flood.max.advert` 5 |
+| Reichweite | `flood.max` 7, `flood.max.unscoped` 1, `flood.max.advert` 4 |
 | Adverts | `flood.advert.interval` 48, `advert.interval` 240 |
 | Sonstiges | `cad` an, `loop.detect` moderate, `path.hash.mode` 1 (2 Byte) |
 
