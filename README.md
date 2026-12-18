@@ -1,22 +1,20 @@
-> **Branch `upstream-whitelist`:** Hier nutzt der Fork die Whitelist von DMC selbst (seit 18.12.2026 in `dmc-dev`). Der Fork liefert nur noch die Standardwerte für neue Geräte und einen kleinen Fix für das Minutenlimit von Kanal-Daten. Das Tageslimit und die eigene Whitelist gibt es nur auf `main`. Die Abschnitte darunter beschreiben teilweise noch den Stand von `main`.
+> **Branch `upstream-whitelist`.** Hier steckt die Kanal-Whitelist von DMC selbst in der Firmware (seit 18.12.2026 in `dmc-dev`). Der Branch `main` ist der Stand davor, mit der eigenen Whitelist und dem Tageslimit.
 
-# DMC-Repeater mit Kanal-Whitelist
+# DMC-Repeater mit Community-Standardwerten
 
-> **English summary:** This fork adds a channel whitelist to the DutchMeshCore (DMC) repeater filter. When it is on, the repeater only forwards channel messages (group text and group data) from the channels you list. Everything else in DMC stays as it is. See the [CLI documentation](./whitelist/docs_whitelist.md).
+> **English summary:** This fork builds the DutchMeshCore (DMC) repeater firmware with two additions: community defaults for a device that has no saved settings yet (radio, block list, whitelist, regions, flood limits), and a small fix that rate limits group data after the channel lists instead of before. The channel whitelist itself is part of DMC since 2026-12-18 (`dmc-dev`, [PR #130](https://github.com/Dutch-MeshCore/MeshCore/pull/130)). Branch `main` still has the older own whitelist with a daily limit per channel.
 
-Dieser Fork ergänzt die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) um eine **Whitelist für Kanäle**: Der Repeater leitet nur noch Kanalnachrichten weiter, deren Kanal du ausdrücklich erlaubt hast.
+Dieser Fork baut die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.com/Dutch-MeshCore/MeshCore) mit **Standardwerten für unser Netz im Ruhrgebiet**, damit ein neues Gerät ohne langes Einrichten passt. Die Kanal-Whitelist, mit der der Repeater nur noch ausdrücklich erlaubte Kanäle weiterleitet, bringt DMC inzwischen selbst mit.
 
 > **Merkblatt zum Ausdrucken:** [Empfohlene MeshCore-Settings für regionale Kommunikation (PDF)](./merkblatt/MeshCore-Settings-regionale-Kommunikation.pdf)
 
 ## Warum gibt es diesen Fork?
 
-DMC kann einzelne Kanäle sperren (`filter channel`). Das hat im Alltag Grenzen:
+Die Whitelist entstand hier als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) an DMC. Seit sie dort übernommen wurde, braucht es dafür keinen eigenen Code mehr. Der Fork liefert noch:
 
-- Man läuft den Störern hinterher, denn jeder neue Kanal muss erst auffallen und dann einzeln gesperrt werden.
-- Die Sperrliste fasst höchstens 16 Kanäle.
-- Bis dahin belegen unerwünschte Kanäle Sendezeit, die im Funknetz knapp ist.
-
-Die Whitelist dreht das um: Einmal die gewünschten Kanäle eintragen, alle anderen werden nicht mehr weitergeleitet. Bei DMC ist die Funktion als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) eingereicht. Bis sie dort vielleicht übernommen wird, wird sie hier gepflegt.
+- **Standardwerte für neue Geräte:** Funk, Sperrliste, Whitelist, Regionen und Flood-Grenzen sind schon gesetzt (siehe [unten](#standardwerte-für-neue-geräte)).
+- **Einen kleinen Fix:** Kanal-Daten werden erst nach Sperrliste und Whitelist auf das Minutenlimit geprüft. Vorher konnte Spam auf einem fremden Kanal das Budget aufbrauchen und Daten eines erlaubten Kanals verdrängen, zum Beispiel Fleet-Jobs. Der Fix wird als Vorschlag an DMC gehen.
+- **Dieses Merkblatt und die Erklärungen** für die Community.
 
 ## Warum Filter? Damit das Netz im Notfall frei ist
 
@@ -27,145 +25,57 @@ LoRa hat nur wenig Sendezeit, und alle teilen sich denselben Funkkanal. Jede Nac
 **So entlastest du das Netz:**
 
 1. **Whitelist:** Nur die vereinbarten Kanäle werden weitergeleitet, z. B. `Public`, `#duesseldorf` und `#nrw`.
-2. **Blacklist:** Spam-Kanäle gezielt sperren, derzeit vor allem `#test`.
-3. **Tageslimit (optional):** Nicht gelistete Kanäle dürfen nur eine begrenzte Zahl Nachrichten pro Tag senden.
-4. **Regionen und Hop-Grenzen:** Nachrichten bleiben in der Region und wandern nicht unnötig weit.
-5. **Sparsam senden:** Tests kurz halten und nicht zu häufig Adverts schicken.
+2. **Sperrliste:** Spam-Kanäle gezielt sperren, derzeit vor allem `#test`.
+3. **Regionen und Hop-Grenzen:** Nachrichten bleiben in der Region und wandern nicht unnötig weit.
+4. **Sparsam senden:** Tests kurz halten und nicht zu häufig Adverts schicken.
 
-**Direktnachrichten** sind von Whitelist und Tageslimit nicht betroffen.
+**Direktnachrichten** sind von Whitelist und Sperrliste nicht betroffen.
 
-**Wichtig für den Notfall:** Ein nicht freigeschalteter Kanal wird gesperrt oder begrenzt, auch wenn die Meldung dringend ist. Vereinbart deshalb **vorher**, welche Kanäle im Ernstfall gelten, tragt sie auf allen Repeatern ein und übt ihre Nutzung.
+**Wichtig für den Notfall:** Ein nicht freigeschalteter Kanal wird nicht weitergeleitet, auch wenn die Meldung dringend ist. Vereinbart deshalb **vorher**, welche Kanäle im Ernstfall gelten, tragt sie auf allen Repeatern ein und übt ihre Nutzung.
 
 Filter entlasten das Netz, garantieren aber keine Zustellung. Dafür braucht es auch gute Standorte, mehrere Wege und eine gesicherte Stromversorgung. Und je mehr Betreiber mitmachen, desto größer die Wirkung.
 
 ## Schnellstart
 
+Auf einem **neuen Gerät** ist das alles schon eingestellt (siehe [Standardwerte](#standardwerte-für-neue-geräte)). Auf einem laufenden Repeater:
+
 ```
 filter on
 filter whitelist add Public
 filter whitelist add #deinkanal
 filter whitelist on
-filter whitelist
+filter stats whitelist
 ```
 
-Der letzte Befehl zeigt den Zustand, die Zahl der Kanäle und wie viele Nachrichten verworfen wurden.
+Der letzte Befehl zeigt, ob die Whitelist an ist, wie viele Kanäle drinstehen und wie viele Nachrichten sie verworfen hat.
 
 ## Befehle
 
 | Befehl | Wirkung |
 |---|---|
-| `filter whitelist` | Zustand und Zähler anzeigen, auch warum die Whitelist gerade nicht wirkt |
+| `filter stats whitelist` | Zustand, Zahl der Kanäle und verworfene Nachrichten |
 | `filter whitelist on` / `off` | Ein- oder ausschalten |
-| `filter whitelist list [Seite]` | Eingetragene Kanäle anzeigen |
+| `filter whitelist list` | Eingetragene Kanäle anzeigen |
 | `filter whitelist add #name` | Kanal erlauben, der Schlüssel wird geprüft |
-| `filter whitelist add 0x3c` | Kanal nur über sein Hash-Byte erlauben, z. B. einen privaten Kanal |
+| `filter whitelist add hash #name` | Kanal nur über sein Hash-Byte erlauben |
+| `filter whitelist add 0x3c` | Privaten Kanal über sein Hash-Byte erlauben |
 | `filter whitelist remove #name` | Kanal entfernen |
+| `filter channel add #name` / `remove` / `list` | Sperrliste |
 
-## Optional: Tageslimit als Ergänzung zur Whitelist
-
-**Kurz gesagt:** Ohne Limit lässt der Repeater nur die Kanäle aus deiner Whitelist durch. Mit Limit dürfen auch alle anderen Kanäle senden, aber nur eine begrenzte Zahl von Nachrichten pro Tag. Wer zu viel sendet, wird gesperrt.
-
-Das Limit ersetzt weder Whitelist noch Sperrliste, sondern **ergänzt** sie. Kombiniert gilt: Kanäle der Whitelist sind unbegrenzt, gesperrte Kanäle (Sperrliste, z. B. `#test`) bleiben ganz gesperrt, und alle übrigen bekommen das Tageslimit.
-
-Das Limit ist ab Werk **aus**. Wer es nicht braucht, muss nichts tun.
-
-### Welche Einstellung passt zu mir?
-
-| Ich möchte … | Einstellung |
-|---|---|
-| nur meine eigenen Kanäle weiterleiten | Whitelist an, Limit aus |
-| auch fremde Kanäle weiterleiten, aber Dauersender bremsen | Whitelist an, Limit z. B. 50 |
-| alles weiterleiten wie bei der normalen DMC-Firmware | Whitelist aus |
-
-### Einschalten
-
-Trage zuerst deine wichtigen Kanäle ein, denn sie sind vom Limit ausgenommen:
-
-```
-filter on
-filter whitelist add Public
-filter whitelist add #deinkanal
-filter whitelist on
-filter whitelist limit 50
-```
-
-Mit `filter whitelist limit off` schaltest du das Limit wieder aus. Fremde Kanäle sind dann wieder ganz gesperrt.
-
-### Ein Beispiel mit Limit 50
-
-| Zeitpunkt | `#ruhig` (10 Nachrichten am Tag) | `#dauersender` (300 Nachrichten am Tag) |
-|---|---|---|
-| Tag 1 | Alles geht durch | Die ersten 50 gehen durch, danach ist sofort gesperrt |
-| Auswertung in der Nacht | Beginnt wieder bei 0 | War über 50 und bleibt gesperrt |
-| Tag 2 | Alles geht durch | Den ganzen Tag gesperrt |
-| Danach | Alles geht durch | Wieder frei, sobald er zwischen zwei Auswertungen höchstens 50 Nachrichten sendet |
-
-Die Auswertung läuft einmal täglich um 3 Uhr UTC. Das ist in Deutschland 4 Uhr im Winter und 5 Uhr im Sommer. Wird die Uhr des Repeaters korrigiert, etwa per GPS oder clock mesh, gibt das niemanden vorzeitig frei: Zwei Auswertungen liegen mindestens 6 Stunden auseinander, und eine übersprungene wird spätestens nach 30 Stunden nachgeholt. Gezählt wird, was beim Repeater ankommt und das Limit erreicht, auch wenn eine spätere Regel die Nachricht noch verwirft: Das Limit misst, wie aktiv ein Kanal ist, nicht wie viel davon weitergeleitet wurde.
-
-### Beispiel: Zwei Kanäle mit demselben Hash
-
-Es gibt nur 256 verschiedene Hash-Werte, deshalb können zwei Kanäle denselben haben. **Ein Kanal, der mit Namen auf der Whitelist steht, wird trotzdem nie durch das Tageslimit gesperrt.**
-
-Angenommen, `#nrw` steht auf der Whitelist und hat den Hash `d0`. Ein fremder Kanal hat zufällig ebenfalls `d0` und sendet 300 Nachrichten am Tag. Das Limit ist 50:
-
-| | `#nrw` (auf der Whitelist) | Fremder Kanal (gleicher Hash) |
-|---|---|---|
-| Passt der Schlüssel zu `#nrw`? | Ja | Nein |
-| Zählt für das Limit? | Nein | Ja |
-| Nach 50 Nachrichten | Läuft normal weiter | Gesperrt |
-
-Der Repeater prüft also zuerst, ob eine Nachricht wirklich zu einem Kanal der Whitelist gehört. Erst wenn nicht, gilt das Limit.
-
-**Wichtig:** Das klappt nur bei Einträgen mit Namen.
-
-| Eintrag | Ergebnis |
-|---|---|
-| `filter whitelist add #nrw` | Nur `#nrw` ist vom Limit ausgenommen |
-| `filter whitelist add 0xd0` | **Alle** Kanäle mit dem Hash `d0` gehen unbegrenzt durch, auch der fremde |
-
-Unabhängig vom Tageslimit gibt es im DMC-Filter Minutenlimits (Befehl `filter rate`). Standard: 20 pro Minute für Kanal-Textnachrichten und 5 pro Minute für Kanal-Daten, jeweils für alle Kanäle zusammen. Bei sehr viel Betrieb kann dadurch auch eine Nachricht aus einem Whitelist-Kanal wegfallen. Das Tageslimit zählt beide Arten zusammen.
-
-### Befehle zum Limit
-
-| Befehl | Wirkung |
-|---|---|
-| `filter whitelist limit` | Zeigt Limit, Uhrzeit der Auswertung und Zahl der gesperrten Kanäle |
-| `filter whitelist limit 50` | Setzt das Limit auf 50 Nachrichten pro Tag und Kanal |
-| `filter whitelist limit off` | Schaltet das Limit aus |
-| `filter whitelist limit list` | Bis zu 14 Kanäle, gesperrte zuerst, z. B. `3c:120! 7f:12` (`!` = gesperrt) |
-| `filter whitelist limit hour 3` | Ändert die Stunde der Auswertung (in UTC) |
-| `filter whitelist limit reset` | Löscht alle Zähler und Sperren |
-
-Die Liste sieht zum Beispiel so aus: `3c:120! 7f:12`. Der Kanal mit dem Hash `3c` hat 120 Nachrichten gesendet und ist gesperrt (`!`). Der Kanal `7f` hat 12 gesendet und ist frei. Namen kann der Repeater hier nicht anzeigen, weil er fremde Kanäle nur an ihrem Hash erkennt.
-
-### Häufige Fragen
-
-**Wird ein einzelner Nutzer gesperrt?**
-Nein, immer der ganze Kanal. Wer eine Kanalnachricht geschrieben hat, ist verschlüsselt und für den Repeater nicht sichtbar.
-
-**Gehen auch private Kanäle durch?**
-Ja, bis zum Limit. Der Repeater kann private und öffentliche Kanäle nicht unterscheiden. Wer das nicht möchte, lässt das Limit aus.
-
-**Kann ein ruhiger Kanal versehentlich gesperrt werden?**
-Das kann vorkommen. Es gibt nur 256 verschiedene Hash-Werte, und Kanäle mit demselben Wert teilen sich ein Limit. Trage einen betroffenen Hashtag-Kanal einfach mit Namen in die Whitelist ein.
-
-**Was passiert bei einem Neustart?**
-Das Limit und die Sperren der letzten Auswertung bleiben erhalten. Die laufenden Zähler beginnen wieder bei 0. Das gilt auch nach längerer Pause: Ein Repeater, der eine Woche aus war, behält die alten Sperren bis zur nächsten Auswertung.
-
-**Muss die Uhr des Repeaters stimmen?**
-Am besten ja. Ist sie nicht gestellt, wertet er alle 24 Stunden Laufzeit aus statt zur eingestellten Stunde.
-
-Technische Einzelheiten stehen in der [CLI-Dokumentation](./whitelist/docs_channel_limit.md) (Englisch).
+Die ausführliche Beschreibung steht in der [Filter-Dokumentation von DMC](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/packet_filter_reference.md).
 
 ## Gut zu wissen
 
-- Die Whitelist ist ab Werk **aus** und wirkt nur bei `filter on`. Ist sie leer, blockiert sie nichts.
-- Ein Kanal wird **komplett** gesperrt oder erlaubt: Textnachrichten und Kanal-Daten, die Apps statt Text über einen Kanal schicken (`GRP_DATA`). Das gilt ab Version `wl3` auch für die Sperrliste und das Tageslimit. Ältere Versionen prüfen nur Textnachrichten.
+- Bei DMC ist die Whitelist ab Werk **aus**. Auf einem neuen Gerät mit dieser Firmware ist sie **an**. Sie wirkt nur bei `filter on`, und eine leere Liste blockiert nichts.
+- Ein Kanal wird **komplett** gesperrt oder erlaubt: Textnachrichten und Kanal-Daten, die Apps statt Text über einen Kanal schicken (`GRP_DATA`). Das gilt auch für die Sperrliste.
 - Direktnachrichten, Adverts und andere Pakettypen bleiben unberührt.
-- Es passen bis zu 16 Kanäle hinein. Die Sperrliste von DMC wird weiterhin zuerst geprüft.
-- Ein Eintrag mit `0xNN` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
+- Es passen bis zu 16 Kanäle hinein. Die Sperrliste wird zuerst geprüft: Steht ein Kanal auf beiden Listen, wird er gesperrt.
+- Ein Eintrag mit `0xNN` oder `add hash` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
 - Mit `filter dryrun on` lässt sich alles gefahrlos ausprobieren: Es wird gezählt, aber trotzdem weitergeleitet.
 
+## Tageslimit pro Kanal
+
+Das Tageslimit (nicht gelistete Kanäle dürfen eine bestimmte Zahl Nachrichten pro Tag senden) gibt es **nur auf dem Branch `main`**. Dort läuft aber noch die eigene Whitelist von vor DMC #130. Die beiden Firmwares speichern die Whitelist unterschiedlich: Wer zwischen ihnen wechselt, muss die Whitelist neu eintragen.
 ## Standardwerte für neue Geräte
 
 Diese Firmware bringt Einstellungen mit, die für unser Netz im Ruhrgebiet passen. Sie gelten **nur, wenn ein Gerät noch keine eigenen Einstellungen hat**, also bei einem neuen Gerät oder nach `erase`. Ein Repeater, der schon läuft, behält alles, was er gespeichert hat. Wer die Firmware auf einem laufenden Repeater aufspielt, merkt davon nichts.
@@ -237,7 +147,7 @@ Mit `clock` siehst du die aktuelle Uhrzeit (UTC), mit `clock mesh` und `gps` den
 
 ## Firmware
 
-Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Whitelist eingesetzt wird. Davor laufen die Filter-Tests.
+Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Standardwerte und der Fix für Kanal-Daten eingesetzt werden. Davor laufen die Filter-Tests von DMC und die eigenen.
 
 | Gerät | Build |
 |---|---|
@@ -248,7 +158,7 @@ Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Whitelist einges
 
 Die fertigen Dateien hängen unter [Actions](https://github.com/rug1024/dmc/actions/workflows/whitelist-build.yml) am jeweiligen Lauf bei „Artifacts“. Zum Herunterladen muss man bei GitHub angemeldet sein, und GitHub löscht sie nach einiger Zeit.
 
-Der Quellcode der Whitelist liegt im Ordner [`whitelist/`](./whitelist). Er wird erst beim Bauen eingesetzt. Wer diesen Branch direkt kompiliert, bekommt eine Firmware **ohne** Whitelist.
+Die Patches liegen im Ordner [`whitelist/`](./whitelist). Sie werden erst beim Bauen eingesetzt, den Branch direkt zu kompilieren ergibt also eine Firmware ohne Standardwerte. Wer selbst baut, braucht dazu außerdem die Flags `-DDMC_BOOT_DEFAULTS -DLORA_CR=8`.
 
 Dies ist ein privates Projekt und keine offizielle Firmware von DMC oder MeshCore. Nutzung auf eigene Gefahr.
 
