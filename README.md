@@ -112,7 +112,7 @@ Wer selbst baut, braucht die Build-Flags `-DDMC_BOOT_DEFAULTS -DLORA_CR=8`. Das 
 
 ### Uhrzeit automatisch stellen
 
-Viele Repeater verlieren bei einem Neustart die Uhrzeit, und mit der Zeit kann die Uhr abweichen. Eine richtige Uhr ist auch für das Tageslimit nützlich, damit die Auswertung zur eingestellten Stunde läuft.
+Viele Repeater verlieren bei einem Neustart die Uhrzeit, und mit der Zeit kann die Uhr abweichen. Eine richtige Uhr hilft zum Beispiel bei Zeitstempeln in Logs und bei Jobs mit Ablaufzeit.
 
 **Möglichkeit 1: aus den Adverts anderer Geräte, ganz ohne GPS**
 
