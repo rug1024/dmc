@@ -13,7 +13,7 @@ Dieser Fork baut die Repeater-Firmware von [DutchMeshCore (DMC)](https://github.
 Die Whitelist entstand hier als [Feature-Wunsch](https://github.com/Dutch-MeshCore/MeshCore/issues/128) an DMC. Seit sie dort übernommen wurde, braucht es dafür keinen eigenen Code mehr. Der Fork liefert noch:
 
 - **Standardwerte für neue Geräte:** Funk, Sperrliste, Whitelist, Regionen und Flood-Grenzen sind schon gesetzt (siehe [unten](#standardwerte-für-neue-geräte)).
-- **Einen kleinen Fix:** Kanal-Daten werden erst nach Sperrliste und Whitelist auf das Minutenlimit geprüft. Vorher konnte Spam auf einem fremden Kanal das Budget aufbrauchen und Daten eines erlaubten Kanals verdrängen, zum Beispiel Fleet-Jobs. Der Fix wird als Vorschlag an DMC gehen.
+- **Einen kleinen Fix:** Kanal-Daten werden erst nach Sperrliste und Whitelist auf das Minutenlimit geprüft. Vorher konnte Spam auf einem fremden Kanal das Budget aufbrauchen und Daten eines erlaubten Kanals verdrängen, zum Beispiel Fleet-Jobs. Er ließe sich als Vorschlag an DMC weitergeben.
 - **Dieses Merkblatt und die Erklärungen** für die Community.
 
 ## Warum Filter? Damit das Netz im Notfall frei ist
