@@ -1,3 +1,5 @@
+> **Branch `upstream-whitelist`:** Hier nutzt der Fork die Whitelist von DMC selbst (seit 18.12.2026 in `dmc-dev`). Der Fork liefert nur noch die Standardwerte für neue Geräte und einen kleinen Fix für das Minutenlimit von Kanal-Daten. Das Tageslimit und die eigene Whitelist gibt es nur auf `main`. Die Abschnitte darunter beschreiben teilweise noch den Stand von `main`.
+
 # DMC-Repeater mit Kanal-Whitelist
 
 > **English summary:** This fork adds a channel whitelist to the DutchMeshCore (DMC) repeater filter. When it is on, the repeater only forwards channel messages (group text and group data) from the channels you list. Everything else in DMC stays as it is. See the [CLI documentation](./whitelist/docs_whitelist.md).
