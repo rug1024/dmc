@@ -39,10 +39,12 @@ jobs:
           python3 wl-src/whitelist/apply_whitelist.py
           python3 wl-src/whitelist/apply_channel_limit.py
           python3 wl-src/whitelist/apply_channel_data.py
-          mkdir -p test/test_filter_whitelist test/test_filter_channel_limit test/test_filter_channel_data
+          python3 wl-src/whitelist/apply_defaults.py
+          mkdir -p test/test_filter_whitelist test/test_filter_channel_limit test/test_filter_channel_data test/test_filter_defaults
           cp wl-src/whitelist/test_filter_whitelist.cpp test/test_filter_whitelist/
           cp wl-src/whitelist/test_filter_channel_limit.cpp test/test_filter_channel_limit/
           cp wl-src/whitelist/test_filter_channel_data.cpp test/test_filter_channel_data/
+          cp wl-src/whitelist/test_filter_defaults.cpp test/test_filter_defaults/
 
       - name: Filter-Unit-Tests
         run: pio test -e native -f "test_filter*"
@@ -75,6 +77,7 @@ jobs:
           python3 wl-src/whitelist/apply_whitelist.py
           python3 wl-src/whitelist/apply_channel_limit.py
           python3 wl-src/whitelist/apply_channel_data.py
+          python3 wl-src/whitelist/apply_defaults.py
 
       - name: SenseCAP weisse LED aus
         if: matrix.target == 'SenseCap_Solar_repeater'
@@ -86,7 +89,9 @@ jobs:
 
       - name: Firmware bauen
         env:
-          FIRMWARE_VERSION: v1.19.0.1-wl4
+          FIRMWARE_VERSION: v1.19.0.1-wl5
+          # Community-Standardwerte beim ersten Start; Coding Rate 8 fuer EU 62.5 kHz
+          PLATFORMIO_BUILD_FLAGS: -DDMC_BOOT_DEFAULTS -DLORA_CR=8
         run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
 
       - name: Firmware hochladen
