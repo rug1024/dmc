@@ -9,7 +9,7 @@ already has settings keeps them.
 
 With the flag:
   settings   flood.advert.interval 48, advert.interval 240, flood.max 7,
-             flood.max.unscoped 1, flood.max.advert 5, cad on,
+             flood.max.unscoped 1, flood.max.advert 4, cad on,
              loop.detect moderate, path.hash.mode 1 (2 bytes)
   filter     on, hash 2, malformed on, whitelist on
              block list: #test #ping #wardriving
@@ -51,7 +51,7 @@ NODE_DEFAULTS = '''\\1#ifdef DMC_BOOT_DEFAULTS
   _prefs.advert_interval = 240 / 2;     // minutes, stored halved
   _prefs.flood_max = 7;
   _prefs.flood_max_unscoped = 1;
-  _prefs.flood_max_advert = 5;
+  _prefs.flood_max_advert = 4;
   _prefs.cad_enabled = 1;
   _prefs.loop_detect = LOOP_DETECT_MODERATE;
   _prefs.path_hash_mode = 1;            // 2 bytes
