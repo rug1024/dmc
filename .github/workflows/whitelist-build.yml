@@ -9,7 +9,8 @@ on:
     inputs:
       upstream_ref:
         description: "Branch oder Commit von Dutch-MeshCore/MeshCore"
-        default: "dmc-dev"
+        # Fest auf den Stand vor DMC #130 (eigene Whitelist upstream), auf dem die Patches passen
+        default: "fe069e2467c8d89acb0d0e78a3471ef49d4e56a4"
         required: true
 
 permissions:
