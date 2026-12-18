@@ -164,6 +164,24 @@ Technische Einzelheiten stehen in der [CLI-Dokumentation](./whitelist/docs_chann
 - Ein Eintrag mit `0xNN` lässt **alle** Kanäle mit diesem Hash-Byte durch. Nimm bei Hashtag-Kanälen deshalb besser den Namen.
 - Mit `filter dryrun on` lässt sich alles gefahrlos ausprobieren: Es wird gezählt, aber trotzdem weitergeleitet.
 
+## Standardwerte für neue Geräte
+
+Diese Firmware bringt Einstellungen mit, die für unser Netz im Ruhrgebiet passen. Sie gelten **nur, wenn ein Gerät noch keine eigenen Einstellungen hat**, also bei einem neuen Gerät oder nach `erase`. Ein Repeater, der schon läuft, behält alles, was er gespeichert hat. Wer die Firmware auf einem laufenden Repeater aufspielt, merkt davon nichts.
+
+| Bereich | Standard |
+|---|---|
+| Funk (EU) | 869.618 MHz, 62.5 kHz, SF 8, CR 8 |
+| Sperrliste | `#test`, `#ping`, `#wardriving` |
+| Whitelist (an) | `Public`, `#bochum`, `#nrw` |
+| Filter | an, mindestens 2 Byte Pfad-Hash, Prüfung auf fehlerhafte Texte an |
+| Regionen | `*` nicht weiterleiten, `de` nicht weiterleiten, `de-nw` weiterleiten, `ruhrgebiet` weiterleiten (Standardregion) |
+| Reichweite | `flood.max` 7, `flood.max.unscoped` 1, `flood.max.advert` 5 |
+| Adverts | `flood.advert.interval` 48, `advert.interval` 240 |
+| Sonstiges | `cad` an, `loop.detect` moderate, `path.hash.mode` 1 (2 Byte) |
+
+Die Whitelist ist ab dem ersten Start **an**: Das Gerät leitet nur die drei Kanäle weiter. Weitere trägst du mit `filter whitelist add #name` ein, ganz ausschalten kannst du sie mit `filter whitelist off`. Alle Werte lassen sich mit den normalen Befehlen ändern.
+
+Wer selbst baut, braucht die Build-Flags `-DDMC_BOOT_DEFAULTS -DLORA_CR=8`. Das Build-Workflow dieses Repos setzt sie. Ohne `DMC_BOOT_DEFAULTS` bleibt alles wie bei DMC.
 ## Nützliche DMC-Funktionen: Strom sparen und Uhrzeit
 
 > **Hinweis:** Diese Funktionen stammen **nicht** aus diesem Fork. Sie sind in der originalen [DMC-Firmware](https://github.com/Dutch-MeshCore/MeshCore) bereits enthalten und funktionieren hier genauso. Sie stehen hier nur, weil oft danach gefragt wird. Alle Einzelheiten: [DMC-Befehlsübersicht](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/cli_commands.md) (Englisch).
