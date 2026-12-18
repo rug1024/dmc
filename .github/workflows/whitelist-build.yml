@@ -1,7 +1,8 @@
 name: DMC Repeater mit Whitelist bauen
 
 # Baut die aktuelle DutchMeshCore-Repeater-Firmware (Dutch-MeshCore/MeshCore, dmc-dev)
-# mit der Kanal-Whitelist aus whitelist/apply_whitelist.py dieses Repos.
+# mit der Kanal-Whitelist von DMC selbst, plus Standardwerten fuer neue Geraete (whitelist/apply_defaults.py)
+# und einem kleinen Fix fuer das Minutenlimit von Kanal-Daten (whitelist/apply_data_ratelimit.py).
 # Start: Actions -> "DMC Repeater mit Whitelist bauen" -> Run workflow.
 
 on:
@@ -9,8 +10,7 @@ on:
     inputs:
       upstream_ref:
         description: "Branch oder Commit von Dutch-MeshCore/MeshCore"
-        # Fest auf den Stand vor DMC #130 (eigene Whitelist upstream), auf dem die Patches passen
-        default: "fe069e2467c8d89acb0d0e78a3471ef49d4e56a4"
+        default: "dmc-dev"
         required: true
 
 permissions:
@@ -37,15 +37,11 @@ jobs:
 
       - name: Whitelist einbauen
         run: |
-          python3 wl-src/whitelist/apply_whitelist.py
-          python3 wl-src/whitelist/apply_channel_limit.py
-          python3 wl-src/whitelist/apply_channel_data.py
+          python3 wl-src/whitelist/apply_data_ratelimit.py
           python3 wl-src/whitelist/apply_defaults.py
-          mkdir -p test/test_filter_whitelist test/test_filter_channel_limit test/test_filter_channel_data test/test_filter_defaults
-          cp wl-src/whitelist/test_filter_whitelist.cpp test/test_filter_whitelist/
-          cp wl-src/whitelist/test_filter_channel_limit.cpp test/test_filter_channel_limit/
-          cp wl-src/whitelist/test_filter_channel_data.cpp test/test_filter_channel_data/
+          mkdir -p test/test_filter_defaults test/test_filter_data_ratelimit
           cp wl-src/whitelist/test_filter_defaults.cpp test/test_filter_defaults/
+          cp wl-src/whitelist/test_filter_data_ratelimit.cpp test/test_filter_data_ratelimit/
 
       - name: Filter-Unit-Tests
         run: pio test -e native -f "test_filter*"
@@ -75,9 +71,7 @@ jobs:
 
       - name: Whitelist einbauen
         run: |
-          python3 wl-src/whitelist/apply_whitelist.py
-          python3 wl-src/whitelist/apply_channel_limit.py
-          python3 wl-src/whitelist/apply_channel_data.py
+          python3 wl-src/whitelist/apply_data_ratelimit.py
           python3 wl-src/whitelist/apply_defaults.py
 
       - name: SenseCAP weisse LED aus
@@ -90,7 +84,7 @@ jobs:
 
       - name: Firmware bauen
         env:
-          FIRMWARE_VERSION: v1.19.0.1-wl5
+          FIRMWARE_VERSION: v1.19.0.1-dmcwl
           # Community-Standardwerte beim ersten Start; Coding Rate 8 fuer EU 62.5 kHz
           PLATFORMIO_BUILD_FLAGS: -DDMC_BOOT_DEFAULTS -DLORA_CR=8
         run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
