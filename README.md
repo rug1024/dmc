@@ -79,7 +79,7 @@ Die ausführliche Beschreibung steht in der [Filter-Dokumentation von DMC](https
 | `filter whitelist` | Zeigt nur die Hilfe. Den Zustand liefert `filter stats whitelist`. |
 | `filter stats whitelist` | `> Whitelist: on, 3 channels, dropped N` oder `> Filter: whitelist off`. |
 
-Gut zu wissen: Ist die Whitelist an, aber leer, antwortet `filter whitelist on` mit „(empty, no effect)“, und es wird nichts blockiert. Mit `filter dryrun on` werden Verwürfe nur gezählt. Wer zwischen `#name` und `0xNN` wählt: Der Name ist genauer, das Byte lässt auch fremde Kanäle mit gleichem Hash-Byte durch.
+Gut zu wissen: Ist die Whitelist an, aber leer, antwortet `filter whitelist on` mit „(empty, no effect)“, und es wird nichts blockiert. Mit `filter dryrun on` werden Pakete nur als verworfen gezählt, aber trotzdem weitergeleitet. Wer zwischen `#name` und `0xNN` wählt: Der Name ist genauer, das Byte lässt auch fremde Kanäle mit gleichem Hash-Byte durch.
 ## Gut zu wissen
 
 - Bei DMC ist die Whitelist ab Werk **aus**. Auf einem neuen Gerät mit dieser Firmware ist sie **an**. Sie wirkt nur bei `filter on`, und eine leere Liste blockiert nichts.
