@@ -3,9 +3,8 @@
 // Community defaults of a repeater without saved settings: block list,
 // whitelist, filter switches and regions. The firmware applies them only when
 // it is built with -DDMC_BOOT_DEFAULTS and only on the first start; these
-// tests call the functions directly.
+// tests call the functions directly. The regions are tested in test_region_defaults.cpp.
 #include "../../examples/simple_repeater/Filter.h"
-#include "../../examples/simple_repeater/DmcDefaults.h"
 
 mesh::Identity::Identity() { memset(pub_key, 0, sizeof(pub_key)); }
 
@@ -102,29 +101,9 @@ TEST_F(DefaultsTest, ChangesSurviveAReload) {
   EXPECT_NE(nullptr, strstr(st, "on, 2 channels")) << st;
 }
 
-TEST(DefaultRegions, HierarchyAndFlags) {
-  TransportKeyStore ks;
-  RegionMap rm{ks};
-  DmcDefaults::seedRegions(rm);
-
-  EXPECT_TRUE(rm.getWildcard().flags & REGION_DENY_FLOOD);
-  RegionEntry* de = rm.findByName("de");
-  RegionEntry* nw = rm.findByName("de-nw");
-  RegionEntry* ruhr = rm.findByName("ruhrgebiet");
-  ASSERT_NE(nullptr, de);
-  ASSERT_NE(nullptr, nw);
-  ASSERT_NE(nullptr, ruhr);
-
-  EXPECT_EQ(0, de->parent);
-  EXPECT_EQ(de->id, nw->parent);
-  EXPECT_EQ(nw->id, ruhr->parent);
-
-  EXPECT_TRUE(de->flags & REGION_DENY_FLOOD);
-  EXPECT_FALSE(nw->flags & REGION_DENY_FLOOD);
-  EXPECT_FALSE(ruhr->flags & REGION_DENY_FLOOD);
-
-  EXPECT_EQ(ruhr, rm.getDefaultRegion());
-  EXPECT_EQ(3, rm.getCount());   // de, de-nw, ruhrgebiet (the wildcard is separate)
-}
-
 }  // namespace
+
+int main(int argc, char** argv) {
+  ::testing::InitGoogleTest(&argc, argv);
+  return RUN_ALL_TESTS();
+}
