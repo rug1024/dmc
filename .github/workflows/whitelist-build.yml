@@ -42,9 +42,13 @@ jobs:
           mkdir -p test/test_filter_defaults test/test_filter_data_ratelimit
           cp wl-src/whitelist/test_filter_defaults.cpp test/test_filter_defaults/
           cp wl-src/whitelist/test_filter_data_ratelimit.cpp test/test_filter_data_ratelimit/
+          cp wl-src/whitelist/test_region_defaults.cpp test/test_region_gating/
 
       - name: Filter-Unit-Tests
         run: pio test -e native -f "test_filter*"
+
+      - name: Regionen-Test
+        run: pio test -e native_region_gating
 
   build:
     needs: test
