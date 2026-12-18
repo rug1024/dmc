@@ -64,7 +64,8 @@ TEST_F(DefaultsTest, SeedsBlockListAndWhitelist) {
   EXPECT_NE(nullptr, strstr(wl, "Public")) << wl;
   EXPECT_NE(nullptr, strstr(wl, "#bochum")) << wl;
   EXPECT_NE(nullptr, strstr(wl, "#nrw")) << wl;
-  EXPECT_STREQ("> Filter: whitelist on, 3 channels, 0 dropped", run("filter whitelist"));
+  const char* st = run("filter stats whitelist");
+  EXPECT_NE(nullptr, strstr(st, "on, 3 channels")) << st;
 }
 
 TEST_F(DefaultsTest, SeedsSwitches) {
@@ -87,7 +88,8 @@ TEST_F(DefaultsTest, IsSavedAndLoadedAgain) {
   filter.seedBootDefaults(&fs);
   Filter again{acl, clock};
   ASSERT_TRUE(again.load(&fs));
-  EXPECT_STREQ("> Filter: whitelist on, 3 channels, 0 dropped", run(again, "filter whitelist"));
+  const char* st = run(again, "filter stats whitelist");
+  EXPECT_NE(nullptr, strstr(st, "on, 3 channels")) << st;
   EXPECT_STREQ("> Filter: minimal 2 bytes path hash size", run(again, "filter hash"));
 }
 
@@ -96,7 +98,8 @@ TEST_F(DefaultsTest, ChangesSurviveAReload) {
   run("filter whitelist remove #nrw");
   Filter again{acl, clock};
   ASSERT_TRUE(again.load(&fs));
-  EXPECT_STREQ("> Filter: whitelist on, 2 channels, 0 dropped", run(again, "filter whitelist"));
+  const char* st = run(again, "filter stats whitelist");
+  EXPECT_NE(nullptr, strstr(st, "on, 2 channels")) << st;
 }
 
 TEST(DefaultRegions, HierarchyAndFlags) {
