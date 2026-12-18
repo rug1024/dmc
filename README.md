@@ -61,6 +61,7 @@ Der letzte Befehl zeigt, ob die Whitelist an ist, wie viele Kanäle drinstehen u
 | `filter whitelist add 0x3c` | Privaten Kanal über sein Hash-Byte erlauben |
 | `filter whitelist remove #name` | Kanal entfernen |
 | `filter channel add #name` / `remove` / `list` | Sperrliste |
+| `filter loop on` / `off` | Fluten verwerfen, die im Kreis über dieselben Repeater gelaufen sind (neu in DMC, ab Werk aus) |
 
 Die ausführliche Beschreibung steht in der [Filter-Dokumentation von DMC](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/packet_filter_reference.md).
 
@@ -145,6 +146,44 @@ War das GPS aus, geht es nur für diese eine Abfrage an und danach wieder aus.
 
 Mit `clock` siehst du die aktuelle Uhrzeit (UTC), mit `clock mesh` und `gps` den jeweiligen Zustand.
 
+## Nützliche DMC-Funktionen: Mehrere Repeater verwalten (Fleet-Jobs)
+
+> Diese Funktion kommt aus dem **originalen DMC** und ist nicht Teil dieses Forks. Sie steckt in den Builds für XIAO nRF52, RAK4631, SenseCAP Solar und T-Beam 1W. Auf den kleinen STM32-Geräten (z. B. Wio-E5) gibt es sie nicht.
+
+Mit Fleet-Jobs schickst du **einen signierten Befehl über Funk** an mehrere Repeater gleichzeitig, statt dich bei jedem einzeln anzumelden. Jeder Repeater prüft die Signatur, führt den Befehl genau einmal aus und kann das Ergebnis zurückmelden. Ein Job fasst höchstens 82 Zeichen für Ziel und Befehle, mit `;` getrennt, bis zu 8 Befehle.
+
+**Einmal pro Repeater einrichten** (Admin-Login oder USB):
+
+```
+fleet channel #mein-fleet-kanal
+filter whitelist add #mein-fleet-kanal
+fleet key set 0 <öffentlicher Schlüssel> admin
+fleet tags bochum
+fleet on
+fleet status
+```
+
+Den Schlüssel erzeugst du auf der [Fleet-Seite der DMC-Toolbox](https://toolbox.dutchmeshcore.nl/#/fleet-jobs). Der **private** Schlüssel bleibt bei dir, auf die Repeater kommt nur der öffentliche. Der Kanal muss zusätzlich in der Companion-App angelegt sein (Hashtag-Kanal, ohne Unterstrich im Namen). Gesendet wird über einen per **USB** angeschlossenen Companion. Der Fleet-Kanal gehört auch in die **Whitelist**, sonst leiten die Repeater die Jobs nicht weiter.
+
+| Befehl | Wirkung |
+|---|---|
+| `fleet` / `fleet status` | Zustand, Kanal, Zahl der Schlüssel, Tags, höchste Stufe, letzter Job |
+| `fleet stats` | Zähler (empfangen, ausgeführt, abgelehnt, Antworten) |
+| `fleet on` / `fleet off` | Ein- oder ausschalten, `on` braucht einen Kanal |
+| `fleet channel #name` | Kanal festlegen, nur lokal oder per Admin-Login |
+| `fleet key set <0\|1> <Schlüssel> <read\|config\|admin\|keys>` | Öffentlichen Schlüssel eintragen |
+| `fleet key del <0\|1>` | Schlüssel entfernen |
+| `fleet tags a,b,c` | Bis zu 8 Tags, mit denen ein Job einzelne Repeater anspricht |
+| `fleet maxlevel <Stufe>` | Höchste Stufe, die dieser Repeater überhaupt annimmt (Standard `config`) |
+| `fleet ack.spread <0-600>` | Zufällige Wartezeit der Antwort in Sekunden |
+
+**Ziele** in einem Job: `*` alle, `tag` einer davon, `+tag` muss haben, `!tag` darf nicht haben, `@a1b2c3` Anfang des öffentlichen Schlüssels eines Repeaters.
+
+**Stufen:** `read` darf nur abfragen, `config` darf Einstellungen und Listen ändern, `admin` darf zusätzlich neu starten, Funkwerte und Uhrzeit ändern, `keys` darf Schlüssel tauschen. Passwörter, den privaten Schlüssel und `erase` kann ein Job nie ändern. Eine Stufe nur für die Listen gibt es nicht: Wer Listen ändern darf, darf mit `config` fast alle Einstellungen ändern. Betreiber fremder Repeater sollten deshalb genau überlegen, wem sie einen Schlüssel eintragen.
+
+**Antworten** kommen als Nachricht im Fleet-Kanal und werden mit dem Schlüssel des Repeaters geprüft. Bei schwachen Verbindungen kann die Antwort ausbleiben, obwohl der Job ausgeführt wurde. Das zeigt `fleet stats` auf dem Repeater (`run`).
+
+Die ausführliche Beschreibung steht in der [Fleet-Dokumentation von DMC](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/fleet_reference.md).
 ## Firmware
 
 Gebaut wird aus dem aktuellen DMC-Stand (`dmc-dev`), in den die Standardwerte und der Fix für Kanal-Daten eingesetzt werden. Davor laufen die Filter-Tests von DMC und die eigenen.
