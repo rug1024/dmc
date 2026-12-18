@@ -20,7 +20,7 @@ public:
 struct DefaultsTest : ::testing::Test {
   ClientACL acl;
   TestClock clock;
-  FsMock fs;
+  FsMock fs{true};   // keeps what the filter saves, so it can be loaded again
   Filter filter{acl, clock};
   char reply[FILTER_REPLY_SIZE];
 
