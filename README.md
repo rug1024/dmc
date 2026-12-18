@@ -65,6 +65,21 @@ Der letzte Befehl zeigt, ob die Whitelist an ist, wie viele Kanäle drinstehen u
 
 Die ausführliche Beschreibung steht in der [Filter-Dokumentation von DMC](https://github.com/Dutch-MeshCore/MeshCore/blob/dmc-dev/docs/packet_filter_reference.md).
 
+### Die Whitelist-Befehle im Detail
+
+| Du gibst ein | Was der Repeater daraus macht |
+|---|---|
+| `filter whitelist add #bochum` | Erlaubt den Hashtag-Kanal. Ein Paket gilt nur dann als dieser Kanal, wenn Hash-Byte **und** Schlüssel stimmen. Ein fremder Kanal mit demselben Hash-Byte kommt nicht durch. |
+| `filter whitelist add Public` | Erlaubt den öffentlichen Kanal. Er wird nicht von selbst durchgelassen, sondern muss eingetragen sein. |
+| `filter whitelist add hash #bochum` | Erlaubt alle Pakete mit dem Hash-Byte dieses Kanals, ohne den Schlüssel zu prüfen. Das ist gröber und spart Rechenzeit. |
+| `filter whitelist add 0x3c` | Erlaubt einen privaten Kanal über sein Hash-Byte (zwei Hex-Stellen, mit oder ohne `0x`). Ein privater Kanal hat keinen Namen, aus dem sich ein Schlüssel ableiten ließe, deshalb geht es nur über das Byte. Gespeichert wird er als `3C`. |
+| `filter whitelist add #bochum` **noch einmal** | Wechselt nur die Art des Eintrags, es entsteht kein zweiter. |
+| `filter whitelist remove #bochum` | Entfernt den Eintrag. Bei einem Hex-Eintrag gibst du ihn so an, wie `list` ihn zeigt, z. B. `3C`. |
+| `filter whitelist list` | Zeigt die Einträge, bei Hex- und Hash-Einträgen mit dem Zusatz „hash“. |
+| `filter whitelist` | Zeigt nur die Hilfe. Den Zustand liefert `filter stats whitelist`. |
+| `filter stats whitelist` | `> Whitelist: on, 3 channels, dropped N` oder `> Filter: whitelist off`. |
+
+Gut zu wissen: Ist die Whitelist an, aber leer, antwortet `filter whitelist on` mit „(empty, no effect)“, und es wird nichts blockiert. Mit `filter dryrun on` werden Verwürfe nur gezählt. Wer zwischen `#name` und `0xNN` wählt: Der Name ist genauer, das Byte lässt auch fremde Kanäle mit gleichem Hash-Byte durch.
 ## Gut zu wissen
 
 - Bei DMC ist die Whitelist ab Werk **aus**. Auf einem neuen Gerät mit dieser Firmware ist sie **an**. Sie wirkt nur bei `filter on`, und eine leere Liste blockiert nichts.
