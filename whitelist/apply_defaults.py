@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Community defaults for a repeater that has no saved settings yet.
 
-Run from the root of a Dutch-MeshCore/MeshCore checkout, after
-apply_whitelist.py. Nothing changes unless the firmware is built with
+Run from the root of a Dutch-MeshCore/MeshCore checkout (dmc-dev, with the
+channel whitelist of DMC #130). Nothing changes unless the firmware is built with
 -DDMC_BOOT_DEFAULTS (the build workflow sets it). Even then it only applies on
 the first start, when the setting files do not exist yet: a repeater that
 already has settings keeps them.
@@ -19,11 +19,21 @@ With the flag:
   radio      -DLORA_CR=8 (together with the 869.618 / 62.5 / SF8 that DMC
              already uses) is set by the build workflow
 """
+import re
 import shutil
 import sys
 from pathlib import Path
 
-from apply_whitelist import C, H, sub_once
+H = Path("examples/simple_repeater/Filter.h")
+C = Path("examples/simple_repeater/Filter.cpp")
+
+
+def sub_once(text, pattern, repl, what):
+    # repl is literal C code; only the marker \1 stands for the matched anchor
+    new, n = re.subn(pattern, lambda m: repl.replace("\\1", m.group(1) if m.re.groups else m.group(0)), text, count=1, flags=re.S)
+    if n != 1 or len(re.findall(pattern, text, flags=re.S)) != 1:
+        sys.exit(f"apply_defaults: anchor not found exactly once: {what}")
+    return new
 
 M = Path("examples/simple_repeater/MyMesh.cpp")
 
@@ -37,7 +47,7 @@ void Filter::seedBootDefaults(FILESYSTEM* fs) {
   addWhitelist("Public");
   addWhitelist("#bochum");
   addWhitelist("#nrw");
-  _prefs.wl_enabled = true;
+  _prefs.whitelist_enabled = true;
   _prefs.filter_enabled = true;
   _prefs.filter_malformed = true;
   _prefs.minimal_hash_bytes = 2;
@@ -75,8 +85,8 @@ def main():
     h = H.read_text(encoding="utf-8")
     c = C.read_text(encoding="utf-8")
     m = M.read_text(encoding="utf-8")
-    if "wl_channels" not in h:
-        sys.exit("apply_defaults: run apply_whitelist.py first")
+    if "whitelist_channels" not in h:
+        sys.exit("apply_defaults: this DMC version has no channel whitelist (needs dmc-dev from 2026-12-18)")
     if "seedBootDefaults" in h:
         print("apply_defaults: already applied")
         return
