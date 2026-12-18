@@ -65,7 +65,8 @@ def main():
         "removeChannel declaration")
 
     c = sub_once(c, r"(#include <limits\.h>\n)", "\\1#include <ctype.h>    // dmc-wl: isxdigit\n#include <stdlib.h>   // dmc-wl: atoi, strtoul\n", "limits.h include")
-    c = sub_once(c, r"\|age\|snr\]\";", "|age|snr|whitelist]\";", "FILTER_HELP list")
+    # upstream appended "|loop" to this list on 2026-12-18: accept both
+    c = sub_once(c, r"\|age\|snr((?:\|loop)?)\]\";", "|age|snr\\1|whitelist]\";", "FILTER_HELP list")
 
     # ---------- Filter.cpp: forwarding decision ----------
     c = sub_once(c, r"(FilterStat::recordChannel\(_cnt, i\);\s*return drop\(packet\);\s*\}\n)",
