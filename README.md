@@ -1,3 +1,8 @@
+> ## Hinweis (Stand 19.12.2026): Dieser Fork wird nicht weiter gepflegt
+>
+> Kanal-Whitelist und Tageslimit stecken jetzt in DutchMeshCore selbst (Branch [`dmc-dev`](https://github.com/Dutch-MeshCore/MeshCore/tree/dmc-dev), noch in keinem Release, Stand heute). Bitte nehmt DMC. Das Limit dort verhält sich etwas anders als unten beschrieben: Auswertung ab Werk um 0 Uhr UTC, ein Kanal über dem Limit bleibt einen weiteren Tag gesperrt, Sperren überstehen keinen Neustart, und ohne Whitelist-Eintrag wirkt das Limit nicht.
+>
+> Die Texte und Patches hier bleiben als Archiv stehen. Offener Punkt bei DMC: [#153](https://github.com/Dutch-MeshCore/MeshCore/issues/153) (Minutenlimit für Kanal-Daten).
 > **Branch `upstream-whitelist`.** Hier steckt die Kanal-Whitelist von DMC selbst in der Firmware (seit 18.12.2026 in `dmc-dev`). Der Branch `main` ist der Stand davor, mit der eigenen Whitelist (nur zur Sicherheit aufgehoben). Das Tageslimit pro Kanal ist auch hier wieder dabei, solange es DMC selbst nicht hat.
 
 # DMC-Repeater mit Community-Standardwerten
