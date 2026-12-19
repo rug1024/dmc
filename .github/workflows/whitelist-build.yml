@@ -1,9 +1,8 @@
-name: DMC Repeater mit Whitelist bauen
+name: DMC Repeater bauen
 
 # Baut die aktuelle DutchMeshCore-Repeater-Firmware (Dutch-MeshCore/MeshCore, dmc-dev)
-# mit der Kanal-Whitelist von DMC selbst, plus Standardwerten fuer neue Geraete (whitelist/apply_defaults.py)
-# und einem kleinen Fix fuer das Minutenlimit von Kanal-Daten (whitelist/apply_data_ratelimit.py).
-# Start: Actions -> "DMC Repeater mit Whitelist bauen" -> Run workflow.
+# unveraendert, ohne eigene Patches, fuer XIAO nRF52840 und LilyGo T-Beam 1W.
+# Start: Actions -> "DMC Repeater bauen" -> Run workflow.
 
 on:
   workflow_dispatch:
@@ -17,48 +16,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: DMC-Quellcode holen
-        uses: actions/checkout@v6
-        with:
-          repository: Dutch-MeshCore/MeshCore
-          ref: ${{ inputs.upstream_ref }}
-
-      - name: Whitelist-Skript holen
-        uses: actions/checkout@v6
-        with:
-          path: wl-src
-          sparse-checkout: whitelist
-
-      - name: Build-Umgebung
-        uses: ./.github/actions/setup-build-environment
-
-      - name: Whitelist einbauen
-        run: |
-          python3 wl-src/whitelist/apply_data_ratelimit.py
-          python3 wl-src/whitelist/apply_channel_limit.py
-          python3 wl-src/whitelist/apply_defaults.py
-          mkdir -p test/test_filter_defaults test/test_filter_data_ratelimit test/test_filter_channel_limit
-          cp wl-src/whitelist/test_filter_defaults.cpp test/test_filter_defaults/
-          cp wl-src/whitelist/test_filter_data_ratelimit.cpp test/test_filter_data_ratelimit/
-          cp wl-src/whitelist/test_filter_channel_limit.cpp test/test_filter_channel_limit/
-          cp wl-src/whitelist/test_region_defaults.cpp test/test_region_gating/
-
-      - name: Filter-Unit-Tests
-        run: pio test -e native -f "test_filter*"
-
-      - name: Regionen-Test
-        run: pio test -e native_region_gating
-
   build:
-    needs: test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater, SenseCap_Solar_repeater, RAK_4631_repeater]
+        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater]
     steps:
       - name: DMC-Quellcode holen
         uses: actions/checkout@v6
@@ -66,38 +29,16 @@ jobs:
           repository: Dutch-MeshCore/MeshCore
           ref: ${{ inputs.upstream_ref }}
 
-      - name: Whitelist-Skript holen
-        uses: actions/checkout@v6
-        with:
-          path: wl-src
-          sparse-checkout: whitelist
-
       - name: Build-Umgebung
         uses: ./.github/actions/setup-build-environment
 
-      - name: Whitelist einbauen
-        run: |
-          python3 wl-src/whitelist/apply_data_ratelimit.py
-          python3 wl-src/whitelist/apply_channel_limit.py
-          python3 wl-src/whitelist/apply_defaults.py
-
-      - name: SenseCAP weisse LED aus
-        if: matrix.target == 'SenseCap_Solar_repeater'
-        run: |
-          f=variants/sensecap_solar/platformio.ini
-          grep -q 'SENSECAP_SOLAR_WHITE_LED' "$f" || { echo "Eintrag nicht gefunden"; exit 1; }
-          sed -i '/SENSECAP_SOLAR_WHITE_LED/d' "$f"
-          ! grep -q 'SENSECAP_SOLAR_WHITE_LED' "$f"
-
       - name: Firmware bauen
         env:
-          FIRMWARE_VERSION: v1.19.0.1-dmcwl
-          # Community-Standardwerte beim ersten Start; Coding Rate 8 fuer EU 62.5 kHz
-          PLATFORMIO_BUILD_FLAGS: -DDMC_BOOT_DEFAULTS -DLORA_CR=8
+          FIRMWARE_VERSION: v1.19.0.1-dmcdev
         run: /usr/bin/env bash build.sh build-firmware ${{ matrix.target }}
 
       - name: Firmware hochladen
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}-whitelist
+          name: ${{ matrix.target }}
           path: out
