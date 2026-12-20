@@ -11,6 +11,11 @@ on:
         description: "Branch oder Commit von Dutch-MeshCore/MeshCore"
         default: "dmc-dev"
         required: true
+      geraet:
+        description: "XIAO und T-Beam, oder SenseCAP P1 (weisse LED aus)"
+        type: choice
+        options: ["XIAO + T-Beam 1W", "SenseCAP P1"]
+        default: "XIAO + T-Beam 1W"
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [Xiao_nrf52_repeater, LilyGo_TBeam_1W_repeater]
+        target: ${{ fromJSON(inputs.geraet == 'SenseCAP P1' && '["SenseCap_Solar_repeater"]' || '["Xiao_nrf52_repeater","LilyGo_TBeam_1W_repeater"]') }}
     steps:
       - name: DMC-Quellcode holen
         uses: actions/checkout@v6
@@ -31,6 +36,14 @@ jobs:
 
       - name: Build-Umgebung
         uses: ./.github/actions/setup-build-environment
+
+      - name: SenseCAP weisse LED aus
+        if: matrix.target == 'SenseCap_Solar_repeater'
+        run: |
+          f=variants/sensecap_solar/platformio.ini
+          grep -q 'SENSECAP_SOLAR_WHITE_LED' "$f" || { echo "Eintrag nicht gefunden"; exit 1; }
+          sed -i '/SENSECAP_SOLAR_WHITE_LED/d' "$f"
+          ! grep -q 'SENSECAP_SOLAR_WHITE_LED' "$f"
 
       - name: Firmware bauen
         env:
