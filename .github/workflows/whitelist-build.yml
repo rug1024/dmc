@@ -14,7 +14,7 @@ on:
       geraet:
         description: "XIAO und T-Beam, SenseCAP P1 (weisse LED aus), oder T-Beam 1W Observer (Zweig dmc-observer-dev)"
         type: choice
-        options: ["XIAO + T-Beam 1W", "SenseCAP P1", "T-Beam 1W Observer"]
+        options: ["XIAO + T-Beam 1W", "SenseCAP P1", "T-Beam 1W Observer", "RAK 4631"]
         default: "XIAO + T-Beam 1W"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.geraet == 'SenseCAP P1' && '["SenseCap_Solar_repeater"]' || inputs.geraet == 'T-Beam 1W Observer' && '["LilyGo_TBeam_1W_repeater_observer_mqtt"]' || '["Xiao_nrf52_repeater","LilyGo_TBeam_1W_repeater"]') }}
+        target: ${{ fromJSON(inputs.geraet == 'SenseCAP P1' && '["SenseCap_Solar_repeater"]' || inputs.geraet == 'T-Beam 1W Observer' && '["LilyGo_TBeam_1W_repeater_observer_mqtt"]' || inputs.geraet == 'RAK 4631' && '["RAK_4631_repeater"]' || '["Xiao_nrf52_repeater","LilyGo_TBeam_1W_repeater"]') }}
     steps:
       - name: DMC-Quellcode holen
         uses: actions/checkout@v6
